@@ -26,6 +26,7 @@ export const githubPort: GitHubPort = {
       files.push(...data);
       if (data.length < 100) break;
     }
+    if (files.length >= 3000) throw new Error("Pull request has 3000 or more changed files; too large to analyse safely"); // GitHub caps PR files at 3000
     return files.map((f) => ({ filename: f.filename, status: f.status, patch: f.patch }));
   },
   async getFileText(repo, path, ref) {
