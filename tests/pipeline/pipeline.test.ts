@@ -48,7 +48,7 @@ describe("Phase A", () => {
     const row = await startAnalysis(deps(), { repo: store.repo, prNumber: 142, trigger: "webhook" });
     expect(row.state).toBe("testing");
     expect(gh.checks[0].out.status).toBe("in_progress");
-    expect(gh.dispatched[0]).toEqual({ ref: "feature", inputs: { analysis_id: row.id, head_sha: "abc1234", tests: "tests/smoke-checkout.test.js tests/refunds-never-exceed-charge.test.js" } });
+    expect(gh.dispatched[0]).toEqual({ ref: store.repo.defaultBranch, inputs: { analysis_id: row.id, head_sha: "abc1234", tests: "tests/smoke-checkout.test.js tests/refunds-never-exceed-charge.test.js" } });
   });
   it("is idempotent for the same head SHA", async () => {
     const a = await startAnalysis(deps(), { repo: store.repo, prNumber: 142, trigger: "webhook" });

@@ -11,7 +11,9 @@ export const dynamic = "force-dynamic";
 
 export default async function RepoPage({ params }: { params: Promise<{ id: string }> }) {
   const { userId, login } = await requireUser();
-  const repo = await repoForUser(userId, Number((await params).id));
+  const id = Number((await params).id);
+  if (!Number.isInteger(id) || id <= 0) notFound();
+  const repo = await repoForUser(userId, id);
   if (!repo) notFound();
   const [cfgText, wf, list, defects] = await Promise.all([
     githubPort.getFileText(repo, ".releaseguard.yml", repo.defaultBranch), githubPort.getFileText(repo, WORKFLOW_FILE, repo.defaultBranch),

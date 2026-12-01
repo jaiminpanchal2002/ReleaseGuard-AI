@@ -6,25 +6,39 @@ import { githubPort, listClosedBugIssues } from "@/lib/github/client";
 import { defectsFromIssues, defectsFromUpload } from "@/lib/defects/import";
 
 export const runtime = "nodejs";
+const MAX_FILE = 2 * 1024 * 1024;
+const MAX_BODY = 2_200_000;
+
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!sameOrigin(req)) return new Response("forbidden", { status: 403 });
   const s = await getSession();
-  const repo = s.userId ? await repoForUser(s.userId, Number((await params).id)) : null;
+  const id = Number((await params).id);
+  const repo = s.userId && Number.isInteger(id) && id > 0 ? await repoForUser(s.userId, id) : null;
   if (!repo || !s.login) return new Response("not found", { status: 404 });
+  if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY) return new Response("File is larger than 2 MB", { status: 413 });
   const form = await req.formData();
   const action = String(form.get("action"));
-  if (action === "import-issues") {
-    const cfg = await githubPort.getFileText(repo, ".releaseguard.yml", repo.defaultBranch);
-    const modules = cfg ? Object.keys((YAML.parse(cfg)?.modules ?? {}) as object) : [];
-    await insertDefects(repo.id, defectsFromIssues(await listClosedBugIssues(repo), modules));
-  } else if (action === "upload") {
-    const file = form.get("file");
-    if (!(file instanceof File)) return new Response("Choose a CSV or JSON file", { status: 400 });
-    const r = defectsFromUpload(await file.text(), file.name.toLowerCase().endsWith(".json") ? "json" : "csv");
-    if (!r.ok) return new Response(`Upload rejected:\n${r.errors.join("\n")}`, { status: 400 });
-    await insertDefects(repo.id, r.rows);
-  } else if (action === "verify") {
-    await verifyDefect(repo.id, Number(form.get("defectId")), s.login);
-  } else return new Response("unknown action", { status: 400 });
+  try {
+    if (action === "import-issues") {
+      const cfg = await githubPort.getFileText(repo, ".releaseguard.yml", repo.defaultBranch);
+      let modules: string[] = [];
+      try { modules = cfg ? Object.keys((YAML.parse(cfg)?.modules ?? {}) as object) : []; } catch { return new Response(".releaseguard.yml is not valid YAML. Fix it, then import again.", { status: 400 }); }
+      await insertDefects(repo.id, defectsFromIssues(await listClosedBugIssues(repo), modules));
+    } else if (action === "upload") {
+      const file = form.get("file");
+      if (!(file instanceof File)) return new Response("Choose a CSV or JSON file", { status: 400 });
+      if (file.size > MAX_FILE) return new Response("File is larger than 2 MB", { status: 413 });
+      const r = defectsFromUpload(await file.text(), file.name.toLowerCase().endsWith(".json") ? "json" : "csv");
+      if (!r.ok) return new Response(`Upload rejected:\n${r.errors.join("\n")}`, { status: 400 });
+      await insertDefects(repo.id, r.rows);
+    } else if (action === "verify") {
+      const defectId = Number(form.get("defectId"));
+      if (!Number.isInteger(defectId) || defectId <= 0) return new Response("bad defect id", { status: 400 });
+      await verifyDefect(repo.id, defectId, s.login);
+    } else return new Response("unknown action", { status: 400 });
+  } catch (e) {
+    console.error("defect action failed", action, e);
+    return new Response("Could not complete that action. Please try again.", { status: 502 });
+  }
   return NextResponse.redirect(new URL(`/app/repos/${repo.id}#defects`, process.env.APP_URL), 303);
 }

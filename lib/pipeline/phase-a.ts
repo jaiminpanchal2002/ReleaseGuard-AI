@@ -75,7 +75,7 @@ export async function startAnalysis(deps: Deps, { repo, prNumber, trigger }: { r
     if (!testing) return (await deps.store.getAnalysis(row.id)) ?? row; // superseded meanwhile: do not revive
     row = testing;
     try {
-      await withRetry(() => deps.gh.dispatchWorkflow(repo, pr.headRef, { analysis_id: row.id, head_sha: pr.headSha, tests: selected.map((t) => t.file).join(" ") }));
+      await withRetry(() => deps.gh.dispatchWorkflow(repo, repo.defaultBranch, { analysis_id: row.id, head_sha: pr.headSha, tests: selected.map((t) => t.file).join(" ") }));
     } catch (e) {
       return await markIncomplete(deps, repo, row, `could not start tests: ${(e as Error).message}`);
     }

@@ -1,4 +1,6 @@
 # Added by ReleaseGuard. Runs only the tests ReleaseGuard selects for a pull request.
+# Trust model: this workflow is dispatched on the default branch, and test_command / junit_path are read
+# from the default-branch copy of .releaseguard.yml (rg-config/), never from the pull request checkout.
 name: ReleaseGuard
 run-name: releaseguard-${{ inputs.analysis_id }}
 on:
@@ -14,7 +16,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout trusted config (default branch)
+        uses: actions/checkout@v4
+        with: { path: rg-config }
+      - name: Checkout commit under test
+        uses: actions/checkout@v4
         with: { ref: "${{ inputs.head_sha }}" }
       - uses: actions/setup-node@v4
         if: hashFiles('package.json') != ''
@@ -27,18 +33,24 @@ jobs:
       - if: hashFiles('requirements.txt') != ''
         run: pip install -r requirements.txt pytest
       - name: Run selected tests
+        id: run
         env: { RG_TESTS: "${{ inputs.tests }}" }
         shell: bash
         run: |
           set +e
+          set -f
           for t in $RG_TESTS; do
             [[ "$t" =~ ^[A-Za-z0-9_./-]+$ ]] || { echo "Rejected test path: $t"; exit 2; }
             [[ "$t" == -* || "$t" == *..* ]] && { echo "Rejected test path: $t"; exit 2; }
           done
-          CMD=$(node -e "const y=require('fs').readFileSync('.releaseguard.yml','utf8');const m=y.match(/^test_command:\s*\"?(.+?)\"?\s*$/m);process.stdout.write(m?m[1]:'')")
-          [ -n "$CMD" ] || { echo "test_command missing in .releaseguard.yml"; exit 2; }
+          get() { node -e 'const y=require("fs").readFileSync("rg-config/.releaseguard.yml","utf8");const m=y.match(new RegExp("^"+process.argv[1]+":(.*)$","m"));let v=m?m[1].trim():"";const Q=String.fromCharCode(34,39);if(v.length>1&&Q.includes(v[0])&&v[0]===v[v.length-1])v=v.slice(1,-1);process.stdout.write(v)' "$1"; }
+          CMD=$(get test_command)
+          JUNIT=$(get junit_path)
+          [ -n "$JUNIT" ] || JUNIT=junit.xml
+          echo "junit=$JUNIT" >> "$GITHUB_OUTPUT"
+          [ -n "$CMD" ] || { echo "test_command missing in rg-config/.releaseguard.yml"; exit 2; }
           eval "${CMD//\{tests\}/$RG_TESTS}"
           exit 0
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: releaseguard-results, path: junit.xml, if-no-files-found: warn, retention-days: 7 }
+        with: { name: releaseguard-results, path: "${{ steps.run.outputs.junit || 'junit.xml' }}", if-no-files-found: warn, retention-days: 7 }
