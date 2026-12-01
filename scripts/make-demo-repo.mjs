@@ -5,7 +5,20 @@ import path from "node:path";
 const out = path.resolve(process.argv[2] ?? "primeshop-demo");
 const root = path.resolve(import.meta.dirname, "..");
 const demo = path.join(root, "demo");
-fs.rmSync(out, { recursive: true, force: true });
+
+// Guard: this script deletes its target, so refuse anything that could hold more than a demo repo.
+const fold = (p) => (process.platform === "win32" ? p.toLowerCase() : p);
+const refuse = (why) => { console.error(`make-demo-repo: refusing to write to ${out}: ${why}`); process.exit(1); };
+if (path.parse(out).root === out) refuse("it is a filesystem root");
+if (fold(out) === fold(path.resolve(process.cwd()))) refuse("it is the current working directory");
+const toRoot = path.relative(fold(out), fold(root)); // "" when equal; a relative path inside out when out is an ancestor
+const rootInside = toRoot === "" || (!path.isAbsolute(toRoot) && toRoot !== ".." && !toRoot.startsWith(`..${path.sep}`));
+if (rootInside) refuse("it is the project root or one of its ancestors");
+if (fs.existsSync(out)) {
+  if (!fs.statSync(out).isDirectory()) refuse("it exists and is not a directory");
+  if (fs.readdirSync(out).length && !fs.existsSync(path.join(out, ".releaseguard.yml"))) refuse("it is not empty and has no .releaseguard.yml");
+  fs.rmSync(out, { recursive: true, force: true }); // empty, or a previous demo repo
+}
 fs.mkdirSync(out, { recursive: true });
 
 fs.cpSync(path.join(demo, "primeshop/baseline"), path.join(out, "src"), { recursive: true });

@@ -16,7 +16,7 @@
 
 ## 2. Add the database
 Vercel → project → Storage → Create → Neon Postgres → connect to the project. `DATABASE_URL` is added automatically.
-Then locally: `vercel env pull .env.local` and `npm run db:migrate`.
+Then locally: `vercel env pull .env` and `npm run db:migrate` (drizzle-kit reads `.env`). Do not commit `.env`; it holds secrets and is git-ignored.
 
 ## 3. Environment variables (Vercel → Settings → Environment Variables)
 | Name | Value |
@@ -37,6 +37,13 @@ Redeploy after saving.
 ```powershell
 node scripts/make-demo-repo.mjs ..\primeshop-demo
 ```
-Push it as `primeshop-demo` on your account, install the ReleaseGuard app on it, sign in at `/app`, upload `defects.csv` and verify the defects. Then create two branches from `main`, apply `primeshop-pr-142.diff` and `primeshop-pr-143.diff` (`git apply`), push, and open a pull request for each.
+Push it as `primeshop-demo` on your account, install the ReleaseGuard app on it (if you were already signed in to ReleaseGuard, sign out and sign in again so the repo list refreshes), sign in at `/app`, upload `defects.csv` and verify the defects. Then create two branches from `main`, apply `primeshop-pr-142.diff` and `primeshop-pr-143.diff` (`git apply`), push, and open a pull request for each.
 
 Pull requests must target the default branch (`main`). ReleaseGuard runs the workflow from the default branch, not from the pull request, so `.github/workflows/releaseguard.yml` and `.releaseguard.yml` must be merged to `main` first. The demo repository's `main` already contains both files, so push `main` before opening the pull requests.
+
+Expected verdicts (checked by `tests/smoke/demo-verdicts.test.ts`, which runs the real pipeline on the built demo repo):
+
+| Pull request | Decision | Risk | Why |
+|---|---|---|---|
+| #142 (`primeshop-pr-142.diff`) | NO_GO | 67 | Critical test `refunds-never-exceed-charge` fails (a refund of 90.00 exceeds the 36.00 captured charge). `checkout-total-never-negative` also fails twice (total -30; per-item discount 60 exceeds subtotal 50). 8 of 10 selected tests pass. |
+| #143 (`primeshop-pr-143.diff`) | GO | 20 | All 10 selected tests pass, including the critical refund test. The closest past defect (BUG-207) scores 0.61. |
