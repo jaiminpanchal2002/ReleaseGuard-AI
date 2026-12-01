@@ -30,12 +30,17 @@ export async function linkUserInstallations(userId: number, list: { id: number; 
   }
 }
 
-export async function upsertInstallationRepos(githubInstallationId: number, account: string, list: { id: number; full_name: string; default_branch: string }[]) {
+type RepoInput = { id: number; full_name: string; default_branch?: string };
+// default_branch is only overwritten on conflict when the caller actually knows it (webhook payloads don't).
+export const repoUpsertQuery = (installationId: number, r: RepoInput) =>
+  db.insert(repos).values({ installationId, githubRepoId: r.id, fullName: r.full_name, defaultBranch: r.default_branch ?? "main" })
+    .onConflictDoUpdate({
+      target: repos.githubRepoId,
+      set: { installationId, fullName: r.full_name, ...(r.default_branch ? { defaultBranch: r.default_branch } : {}), updatedAt: new Date() },
+    });
+export async function upsertInstallationRepos(githubInstallationId: number, account: string, list: RepoInput[]) {
   const installationId = await upsertInstallation(githubInstallationId, account);
-  for (const r of list) {
-    await db.insert(repos).values({ installationId, githubRepoId: r.id, fullName: r.full_name, defaultBranch: r.default_branch })
-      .onConflictDoUpdate({ target: repos.githubRepoId, set: { installationId, fullName: r.full_name, defaultBranch: r.default_branch, updatedAt: new Date() } });
-  }
+  for (const r of list) await repoUpsertQuery(installationId, r);
 }
 export const removeInstallation = (githubInstallationId: number) => db.delete(installations).where(eq(installations.githubInstallationId, githubInstallationId));
 export const removeRepos = (ids: number[]) => (ids.length ? db.delete(repos).where(inArray(repos.githubRepoId, ids)) : Promise.resolve());
@@ -69,6 +74,8 @@ export async function recordDelivery(deliveryId: string, event: string): Promise
   const r = await db.insert(webhookDeliveries).values({ deliveryId, event }).onConflictDoNothing().returning({ id: webhookDeliveries.deliveryId });
   return r.length > 0;
 }
+
+export const forgetDelivery = (deliveryId: string) => db.delete(webhookDeliveries).where(eq(webhookDeliveries.deliveryId, deliveryId));
 
 export type NewDefect = Omit<typeof defects.$inferInsert, "id" | "repoId" | "createdAt" | "verified" | "verifiedBy" | "verifiedAt">;
 export const insertDefects = (repoId: number, rows: NewDefect[]) =>

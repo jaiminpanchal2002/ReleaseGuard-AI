@@ -9,6 +9,7 @@ const env = () => {
   return {
     secret,
     recordDelivery: vi.fn(async (id: string) => (seen.has(id) ? false : (seen.add(id), true))),
+    forgetDelivery: vi.fn(async (id: string) => { seen.delete(id); }),
     onPullRequest: vi.fn(async () => {}), onWorkflowRun: vi.fn(async () => {}), onInstallation: vi.fn(async () => {}),
   };
 };
@@ -26,6 +27,16 @@ describe("handleWebhook", () => {
     const again = await handleWebhook({ event: "pull_request", deliveryId: "1", signature: sign(pr), body: pr }, e);
     expect(e.onPullRequest).toHaveBeenCalledTimes(1);
     expect(again.body).toBe("duplicate");
+  });
+  it("forgets the delivery when handling throws, so a redelivery is processed", async () => {
+    const e = env();
+    e.onPullRequest.mockRejectedValueOnce(new Error("boom"));
+    const input = { event: "pull_request", deliveryId: "9", signature: sign(pr), body: pr };
+    await expect(handleWebhook(input, e)).rejects.toThrow("boom");
+    expect(e.forgetDelivery).toHaveBeenCalledWith("9");
+    const again = await handleWebhook(input, e);
+    expect(again.body).toBe("ok");
+    expect(e.onPullRequest).toHaveBeenCalledTimes(2);
   });
   it("ignores closed pull requests and unrelated workflows", async () => {
     const e = env();
