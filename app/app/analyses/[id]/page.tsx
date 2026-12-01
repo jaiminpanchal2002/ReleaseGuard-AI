@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function AnalysisPage({ params }: { params: Promise<{ id: string }> }) {
   const { userId, login } = await requireUser();
   const aid = (await params).id;
-  if (!/^[0-9a-f-]{36}$/i.test(aid)) notFound();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(aid)) notFound();
   const a = await analysisForUser(userId, aid);
   if (!a) notFound();
   const repo = await repoForUser(userId, a.repoId);

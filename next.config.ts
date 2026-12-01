@@ -9,6 +9,6 @@ const config: NextConfig = {
     ];
   },
   // demo/engine spawns `node --test` and reads demo/ files at runtime
-  outputFileTracingIncludes: { "/api/run": ["./demo/**/*"], "/api/bootstrap": ["./demo/data/**/*"], "/api/repos/[id]/setup-pr": ["./templates/**/*"] },
+  outputFileTracingIncludes: { "/api/run": ["./demo/**/*"], "/api/bootstrap": ["./demo/data/**/*"], "/api/repos/*/setup-pr": ["./templates/**/*"] },
 };
 export default config;

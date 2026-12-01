@@ -13,12 +13,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!sameOrigin(req)) return new Response("forbidden", { status: 403 });
   const s = await getSession();
   const id = Number((await params).id);
-  const repo = s.userId && Number.isInteger(id) && id > 0 ? await repoForUser(s.userId, id) : null;
-  if (!repo || !s.login) return new Response("not found", { status: 404 });
+  if (!s.userId || !s.login || !Number.isInteger(id) || id <= 0) return new Response("not found", { status: 404 });
   if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY) return new Response("File is larger than 2 MB", { status: 413 });
   const form = await req.formData();
   const action = String(form.get("action"));
   try {
+    const repo = await repoForUser(s.userId, id);
+    if (!repo) return new Response("not found", { status: 404 });
     if (action === "import-issues") {
       const cfg = await githubPort.getFileText(repo, ".releaseguard.yml", repo.defaultBranch);
       let modules: string[] = [];
@@ -36,9 +37,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       if (!Number.isInteger(defectId) || defectId <= 0) return new Response("bad defect id", { status: 400 });
       await verifyDefect(repo.id, defectId, s.login);
     } else return new Response("unknown action", { status: 400 });
+    return NextResponse.redirect(new URL(`/app/repos/${repo.id}#defects`, process.env.APP_URL), 303);
   } catch (e) {
     console.error("defect action failed", action, e);
     return new Response("Could not complete that action. Please try again.", { status: 502 });
   }
-  return NextResponse.redirect(new URL(`/app/repos/${repo.id}#defects`, process.env.APP_URL), 303);
 }
