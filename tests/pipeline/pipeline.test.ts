@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { FakeGitHub, FakeStore } from "@/lib/pipeline/fakes";
-import { startAnalysis, diffFromFiles, markIncomplete } from "@/lib/pipeline/phase-a";
+import { startAnalysis, diffFromFiles, markIncomplete, mapLimit } from "@/lib/pipeline/phase-a";
 import { finishAnalysis } from "@/lib/pipeline/phase-b";
 import { expireStaleAnalyses } from "@/lib/pipeline/timeouts";
 import { WORKFLOW_FILE } from "@/lib/pipeline/ports";
@@ -43,7 +43,34 @@ describe("diffFromFiles", () => {
   });
 });
 
+describe("mapLimit", () => {
+  it("keeps order and never runs more than the limit at once", async () => {
+    let live = 0, peak = 0;
+    const out = await mapLimit([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 5, async (n) => {
+      live++; peak = Math.max(peak, live);
+      await new Promise((r) => setTimeout(r, 5));
+      live--; return n * 2;
+    });
+    expect(out).toEqual([2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24]);
+    expect(peak).toBe(5);
+  });
+});
+
 describe("Phase A", () => {
+  it("fetches at most 30 base files, 5 at a time", async () => {
+    gh.prFiles = Array.from({ length: 40 }, (_, i) => ({ filename: `checkout/f${i}.js`, status: "modified", patch: "@@ -1 +1 @@\n-a\n+b" }));
+    const orig = gh.getFileText.bind(gh);
+    let live = 0, peak = 0; const fetched: string[] = [];
+    gh.getFileText = async (r, p, ref) => {
+      if (ref !== "main" || !p.startsWith("checkout/f")) return orig(r, p, ref);
+      fetched.push(p); live++; peak = Math.max(peak, live);
+      await new Promise((res) => setTimeout(res, 2));
+      live--; return "x";
+    };
+    await startAnalysis(deps(), { repo: store.repo, prNumber: 142, trigger: "webhook" });
+    expect(fetched).toHaveLength(30);
+    expect(peak).toBe(5);
+  });
   it("analyses, opens an in-progress check and dispatches only registered tests", async () => {
     const row = await startAnalysis(deps(), { repo: store.repo, prNumber: 142, trigger: "webhook" });
     expect(row.state).toBe("testing");

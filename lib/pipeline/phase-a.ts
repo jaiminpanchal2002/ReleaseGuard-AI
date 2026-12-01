@@ -11,6 +11,15 @@ export function diffFromFiles(files: PrFile[]): string {
   return files.filter((f) => f.patch).map((f) => `diff --git a/${f.filename} b/${f.filename}\n--- a/${f.filename}\n+++ b/${f.filename}\n${f.patch}\n`).join("");
 }
 
+/** Maps items with at most `limit` calls in flight; results keep input order. Rejects on the first failure. */
+export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => { while (next < items.length) { const i = next++; out[i] = await fn(items[i]); } };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
 /** Conditional: only an analysing/testing row can become incomplete. Never throws because of the check-run update. */
 export async function markIncomplete(deps: Deps, repo: RepoRef, row: AnalysisRow, error: string): Promise<AnalysisRow> {
   const done = await deps.store.transitionAnalysis(row.id, ["analysing", "testing"], { state: "incomplete", decision: "INCOMPLETE", error, decidedAt: deps.now() });
@@ -64,8 +73,9 @@ export async function startAnalysis(deps: Deps, { repo, prNumber, trigger, fromF
     if (!files.length) return await markIncomplete(deps, repo, row, "The pull request has no changed files to analyse.");
     const diff = diffFromFiles(files);
     const unpatched = files.filter((f) => !f.patch).map((f) => f.filename);
-    const sources = new Map<string, string | null>();
-    for (const f of files.filter((x) => x.patch && x.status !== "added").slice(0, 30)) sources.set(f.filename, await withRetry(() => deps.gh.getFileText(repo, f.filename, pr.baseRef)));
+    const baseFiles = files.filter((x) => x.patch && x.status !== "added").slice(0, 30).map((f) => f.filename);
+    const texts = await mapLimit(baseFiles, 5, (p) => withRetry(() => deps.gh.getFileText(repo, p, pr.baseRef)));
+    const sources = new Map<string, string | null>(baseFiles.map((p, i) => [p, texts[i]]));
     const change = diff ? analyzeChange(diff, (p) => sources.get(p) ?? null) : { parsed: [], files: [], functions: [], signals: [], tokens: [] }; // parseDiff rejects an empty diff
     // Impact covers every changed file, including binary/oversized ones that have no patch.
     const impact = impactOf(files.map((f) => f.filename), cfg.moduleMap);
