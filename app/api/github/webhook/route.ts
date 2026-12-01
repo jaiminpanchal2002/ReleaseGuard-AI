@@ -1,0 +1,40 @@
+import { after } from "next/server";
+import { handleWebhook } from "@/lib/github/webhook";
+import { githubPort } from "@/lib/github/client";
+import { dbStore, recordDelivery, removeInstallation, removeRepos, repoByFullName, upsertInstallationRepos } from "@/lib/db/queries";
+import { startAnalysis } from "@/lib/pipeline/phase-a";
+import { finishAnalysis } from "@/lib/pipeline/phase-b";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+const deps = () => ({ gh: githubPort, store: dbStore, appUrl: process.env.APP_URL!, now: () => new Date() });
+
+export async function POST(req: Request) {
+  const body = await req.text();
+  const res = await handleWebhook(
+    { event: req.headers.get("x-github-event") ?? "", deliveryId: req.headers.get("x-github-delivery") ?? "", signature: req.headers.get("x-hub-signature-256") ?? "", body },
+    {
+      secret: process.env.GITHUB_WEBHOOK_SECRET!,
+      recordDelivery,
+      async onPullRequest(e) {
+        const repo = await repoByFullName(e.fullName);
+        if (!repo || e.baseRef !== repo.defaultBranch) return;
+        after(() => startAnalysis(deps(), { repo, prNumber: e.prNumber, trigger: "webhook" }).then(() => undefined)); // reply to GitHub within its 10 s limit
+      },
+      async onWorkflowRun(e) {
+        const repo = await repoByFullName(e.fullName);
+        if (repo) after(() => finishAnalysis(deps(), { repo, ...e }).then(() => undefined));
+      },
+      async onInstallation({ action, payload }) {
+        const inst = payload.installation as { id: number; account: { login: string } };
+        if (action === "deleted") return void (await removeInstallation(inst.id));
+        const added = (payload.repositories ?? payload.repositories_added ?? []) as { id: number; full_name: string }[];
+        const removed = (payload.repositories_removed ?? []) as { id: number }[];
+        // installation payloads omit default_branch; "main" is corrected on the next sign-in sync
+        await upsertInstallationRepos(inst.id, inst.account.login, added.map((r) => ({ id: r.id, full_name: r.full_name, default_branch: "main" })));
+        await removeRepos(removed.map((r) => r.id));
+      },
+    },
+  );
+  return new Response(res.body, { status: res.status });
+}

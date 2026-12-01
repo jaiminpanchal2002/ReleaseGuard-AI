@@ -1,0 +1,45 @@
+import { describe, it, expect, vi } from "vitest";
+import { createHmac } from "node:crypto";
+import { handleWebhook } from "@/lib/github/webhook";
+
+const secret = "s3cret";
+const sign = (body: string) => "sha256=" + createHmac("sha256", secret).update(body).digest("hex");
+const env = () => {
+  const seen = new Set<string>();
+  return {
+    secret,
+    recordDelivery: vi.fn(async (id: string) => (seen.has(id) ? false : (seen.add(id), true))),
+    onPullRequest: vi.fn(async () => {}), onWorkflowRun: vi.fn(async () => {}), onInstallation: vi.fn(async () => {}),
+  };
+};
+const pr = JSON.stringify({ action: "opened", number: 7, repository: { full_name: "acme/shop" }, pull_request: { base: { ref: "main" } } });
+
+describe("handleWebhook", () => {
+  it("rejects a bad signature", async () => {
+    const e = env();
+    expect((await handleWebhook({ event: "pull_request", deliveryId: "1", signature: "sha256=bad", body: pr }, e)).status).toBe(401);
+    expect(e.onPullRequest).not.toHaveBeenCalled();
+  });
+  it("routes a signed pull_request event once, and ignores the duplicate delivery", async () => {
+    const e = env();
+    await handleWebhook({ event: "pull_request", deliveryId: "1", signature: sign(pr), body: pr }, e);
+    const again = await handleWebhook({ event: "pull_request", deliveryId: "1", signature: sign(pr), body: pr }, e);
+    expect(e.onPullRequest).toHaveBeenCalledTimes(1);
+    expect(again.body).toBe("duplicate");
+  });
+  it("ignores closed pull requests and unrelated workflows", async () => {
+    const e = env();
+    const closed = JSON.stringify({ action: "closed", number: 7, repository: { full_name: "acme/shop" }, pull_request: {} });
+    await handleWebhook({ event: "pull_request", deliveryId: "2", signature: sign(closed), body: closed }, e);
+    const run = JSON.stringify({ action: "completed", repository: { full_name: "acme/shop" }, workflow_run: { id: 1, name: "CI", display_title: "CI", path: ".github/workflows/ci.yml", conclusion: "success" } });
+    await handleWebhook({ event: "workflow_run", deliveryId: "3", signature: sign(run), body: run }, e);
+    expect(e.onPullRequest).not.toHaveBeenCalled();
+    expect(e.onWorkflowRun).not.toHaveBeenCalled();
+  });
+  it("extracts the analysis id from a ReleaseGuard run", async () => {
+    const e = env();
+    const run = JSON.stringify({ action: "completed", repository: { full_name: "acme/shop" }, workflow_run: { id: 55, name: "ReleaseGuard", display_title: "releaseguard-3f1c2d4e-0000-4000-8000-000000000000", path: ".github/workflows/releaseguard.yml", conclusion: "failure" } });
+    await handleWebhook({ event: "workflow_run", deliveryId: "4", signature: sign(run), body: run }, e);
+    expect(e.onWorkflowRun).toHaveBeenCalledWith({ fullName: "acme/shop", analysisId: "3f1c2d4e-0000-4000-8000-000000000000", workflowRunId: 55, conclusion: "failure" });
+  });
+});
