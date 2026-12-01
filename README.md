@@ -11,15 +11,16 @@ This project holds two things on one site:
 
 A PDF copy of the slides is in `presentation/ReleaseGuard-AI-Presentation.pdf`.
 
-The presentation shows a **Live demo ↗** button whenever the demo API is running next to it. Slide 15 plays a narrated walkthrough video (`presentation/media/releaseguard-walkthrough.mp4`).
+The presentation shows a **Live demo ↗** button whenever the demo API is running next to it. Slide 15 plays a narrated walkthrough video (`public/presentation/media/releaseguard-walkthrough.mp4`).
 
 ## Run locally
 
-Requires Node.js 20 or newer. There is nothing to install.
+Requires Node.js 20 or newer.
 
 ```powershell
 cd "D:\ReleaseGuard AI"
-npm start
+npm install
+npm run dev     # http://localhost:4000
 ```
 
 Open http://localhost:4000 for the presentation and http://localhost:4000/demo for the demo.
@@ -57,18 +58,18 @@ After deploying, open `https://<your-project>.vercel.app/` for the presentation 
 ## Tests
 
 ```powershell
-npm test                # engine unit + integration tests
-npm run test:primeshop  # PrimeShop regression suite on the baseline
+npm test                    # app tests (vitest)
+npm run test:demo-engine    # demo engine unit + integration tests
+npm run test:primeshop      # PrimeShop regression suite on the baseline
 ```
 
 ## Layout
 
 ```
-api/            Vercel functions (also used by the local server)
+app/            Next.js App Router (API routes for the demo)
+public/         Static presentation (/), media and demo UI (/demo)
 demo/           Engine, PrimeShop app, tests, data, demo UI  (see demo/README.md)
 video/          HyperFrames project for the walkthrough video (node build.cjs, then npm run check / npm run render)
-presentation/   Presentation page (index.html is the artifact source; ReleaseGuard-AI-Presentation.html is the standalone copy)
-local-server.js Local-only server with the same routes as Vercel (named so Vercel does not treat it as the app entrypoint)
 vercel.json     Routes and function settings
 ```
 

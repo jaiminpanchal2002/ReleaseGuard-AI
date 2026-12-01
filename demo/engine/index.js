@@ -9,7 +9,7 @@ const { selectTests } = require("./testpilot");
 const { buildCandidate, runTests } = require("./execute");
 const { assess } = require("./decide");
 
-const ROOT = path.join(__dirname, "..");
+const ROOT = fs.existsSync(path.join(__dirname, "..", "data")) ? path.join(__dirname, "..") : path.join(process.cwd(), "demo");
 const BASELINE = path.join(ROOT, "primeshop", "baseline");
 const TESTS_DIR = path.join(ROOT, "tests", "primeshop");
 const load = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, "data", f), "utf8"));

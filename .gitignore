@@ -7,3 +7,6 @@ video/renders/
 video/.hyperframes/
 video/node_modules/
 .superpowers/
+.next/
+next-env.d.ts
+*.tsbuildinfo

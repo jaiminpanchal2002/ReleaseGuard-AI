@@ -32,7 +32,7 @@ function runTests({ appDir, testsDir, tests, timeoutMs, perTestTimeoutMs }, onRe
   const byFile = new Map(tests.map((t) => [t.file, t.id]));
   const args = [
     "--test",
-    `--test-reporter=${pathToFileURL(path.join(__dirname, "reporter.mjs")).href}`,
+    `--test-reporter=${pathToFileURL([path.join(__dirname, "reporter.mjs"), path.join(process.cwd(), "demo", "engine", "reporter.mjs")].find((p) => fs.existsSync(p))).href}`,
     `--test-timeout=${perTestTimeoutMs}`,
     ...tests.map((t) => path.join(testsDir, t.file)),
   ];
