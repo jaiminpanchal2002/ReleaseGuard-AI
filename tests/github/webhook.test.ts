@@ -13,7 +13,7 @@ const env = () => {
     onPullRequest: vi.fn(async () => {}), onWorkflowRun: vi.fn(async () => {}), onInstallation: vi.fn(async () => {}),
   };
 };
-const pr = JSON.stringify({ action: "opened", number: 7, repository: { full_name: "acme/shop" }, pull_request: { base: { ref: "main" } } });
+const pr = JSON.stringify({ action: "opened", number: 7, repository: { full_name: "acme/shop" }, pull_request: { base: { ref: "main" }, head: { repo: { full_name: "acme/shop" } } } });
 
 describe("handleWebhook", () => {
   it("rejects a bad signature", async () => {
@@ -27,6 +27,15 @@ describe("handleWebhook", () => {
     const again = await handleWebhook({ event: "pull_request", deliveryId: "1", signature: sign(pr), body: pr }, e);
     expect(e.onPullRequest).toHaveBeenCalledTimes(1);
     expect(again.body).toBe("duplicate");
+  });
+  it("passes fromFork: false for a same-repo PR and true for a fork or deleted fork", async () => {
+    const e = env();
+    await handleWebhook({ event: "pull_request", deliveryId: "f1", signature: sign(pr), body: pr }, e);
+    const fork = JSON.stringify({ action: "opened", number: 8, repository: { full_name: "acme/shop" }, pull_request: { base: { ref: "main" }, head: { repo: { full_name: "mallory/shop", fork: true } } } });
+    await handleWebhook({ event: "pull_request", deliveryId: "f2", signature: sign(fork), body: fork }, e);
+    const gone = JSON.stringify({ action: "opened", number: 9, repository: { full_name: "acme/shop" }, pull_request: { base: { ref: "main" }, head: { repo: null } } });
+    await handleWebhook({ event: "pull_request", deliveryId: "f3", signature: sign(gone), body: gone }, e);
+    expect(e.onPullRequest.mock.calls.map((c) => (c as unknown as [{ fromFork: boolean }])[0].fromFork)).toEqual([false, true, true]);
   });
   it("forgets the delivery when handling throws, so a redelivery is processed", async () => {
     const e = env();

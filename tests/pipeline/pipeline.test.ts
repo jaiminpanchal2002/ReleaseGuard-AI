@@ -76,6 +76,28 @@ describe("Phase A", () => {
   });
 });
 
+describe("fork pull requests", () => {
+  it("a webhook-triggered fork PR ends INCOMPLETE without dispatching, and its check run is completed", async () => {
+    gh.pr = { ...gh.pr, fromFork: true };
+    const row = await startAnalysis(deps(), { repo: store.repo, prNumber: 142, trigger: "webhook" });
+    expect([row.state, row.decision, row.error]).toEqual(["incomplete", "INCOMPLETE", "Fork pull request: a maintainer must start this analysis from ReleaseGuard."]);
+    expect(gh.dispatched).toHaveLength(0);
+    expect(gh.checks[0].out.status).toBe("in_progress");
+    expect(gh.checks.at(-1)!.out.status).toBe("completed");
+  });
+  it("the webhook fork hint alone is enough to stop dispatch", async () => {
+    const row = await startAnalysis(deps(), { repo: store.repo, prNumber: 142, trigger: "webhook", fromFork: true });
+    expect(row.decision).toBe("INCOMPLETE");
+    expect(gh.dispatched).toHaveLength(0);
+  });
+  it("a manually started fork PR proceeds to testing", async () => {
+    gh.pr = { ...gh.pr, fromFork: true };
+    const row = await startAnalysis(deps(), { repo: store.repo, prNumber: 142, trigger: "manual" });
+    expect(row.state).toBe("testing");
+    expect(gh.dispatched).toHaveLength(1);
+  });
+});
+
 describe("Phase B", () => {
   const junit = (refundsFails: boolean) => `<testsuites>
     <testcase name="checkout charges subtotal" file="/w/tests/smoke-checkout.test.js" time="0.01"/>

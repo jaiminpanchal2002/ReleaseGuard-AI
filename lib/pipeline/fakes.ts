@@ -4,7 +4,7 @@ import type { Defect } from "@/lib/engine/types";
 
 export class FakeGitHub implements GitHubPort {
   files = new Map<string, string>(); // `${ref}:${path}` -> text
-  pr: PrInfo = { headSha: "abc1234", headRef: "feature", baseRef: "main", title: "Test PR" };
+  pr: PrInfo = { headSha: "abc1234", headRef: "feature", baseRef: "main", title: "Test PR", fromFork: false };
   prFiles: PrFile[] = [];
   checks: { id: number; out: CheckOutput }[] = [];
   dispatched: { ref: string; inputs: Record<string, string> }[] = [];

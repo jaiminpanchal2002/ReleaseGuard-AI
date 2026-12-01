@@ -26,8 +26,12 @@ export async function markIncomplete(deps: Deps, repo: RepoRef, row: AnalysisRow
   return done;
 }
 
-export async function startAnalysis(deps: Deps, { repo, prNumber, trigger }: { repo: RepoRef; prNumber: number; trigger: "webhook" | "manual" }): Promise<AnalysisRow> {
+export const FORK_MESSAGE = "Fork pull request: a maintainer must start this analysis from ReleaseGuard.";
+
+/** fromFork: hint from the webhook payload; the PR read from GitHub is also checked, and either one marks a fork. */
+export async function startAnalysis(deps: Deps, { repo, prNumber, trigger, fromFork }: { repo: RepoRef; prNumber: number; trigger: "webhook" | "manual"; fromFork?: boolean }): Promise<AnalysisRow> {
   const pr = await withRetry(() => deps.gh.getPr(repo, prNumber));
+  const isFork = pr.fromFork || fromFork === true;
   const existing = await deps.store.findAnalysis(repo.id, prNumber, pr.headSha);
   if (existing && (existing.state === "analysing" || existing.state === "testing")) return existing; // duplicate event
   if (existing && (existing.state === "decided" || existing.state === "incomplete") && trigger === "webhook") return existing;
@@ -45,6 +49,8 @@ export async function startAnalysis(deps: Deps, { repo, prNumber, trigger }: { r
   try {
     const checkRunId = await withRetry(() => deps.gh.createCheckRun(repo, pr.headSha, { status: "in_progress", title: `${CHECK_NAME}: analysing`, summary: "Reading the change and selecting tests.", detailsUrl }));
     row = await deps.store.updateAnalysis(row.id, { checkRunId });
+    // Never run code from a fork just because it opened a PR: a maintainer starts it manually.
+    if (trigger === "webhook" && isFork) return await markIncomplete(deps, repo, row, FORK_MESSAGE);
 
     // Config always comes from the default branch so a PR cannot change its own gate.
     const configText = await withRetry(() => deps.gh.getFileText(repo, ".releaseguard.yml", repo.defaultBranch));

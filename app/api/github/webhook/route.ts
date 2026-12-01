@@ -23,7 +23,7 @@ export async function POST(req: Request) {
       async onPullRequest(e) {
         const repo = await repoByFullName(e.fullName);
         if (!repo || e.baseRef !== repo.defaultBranch) return;
-        after(() => startAnalysis(deps(), { repo, prNumber: e.prNumber, trigger: "webhook" }).then(() => undefined).catch(logFailure)); // reply to GitHub within its 10 s limit
+        after(() => startAnalysis(deps(), { repo, prNumber: e.prNumber, trigger: "webhook", fromFork: e.fromFork }).then(() => undefined).catch(logFailure)); // reply to GitHub within its 10 s limit
       },
       async onWorkflowRun(e) {
         const repo = await repoByFullName(e.fullName);

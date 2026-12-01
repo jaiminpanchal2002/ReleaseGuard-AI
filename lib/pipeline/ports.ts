@@ -2,7 +2,8 @@ import type { Decision, Defect } from "@/lib/engine/types";
 
 export interface RepoRef { id: number; installationId: number; fullName: string; defaultBranch: string }
 export interface PrFile { filename: string; status: string; patch?: string }
-export interface PrInfo { headSha: string; headRef: string; baseRef: string; title: string }
+/** fromFork: the head branch lives in another repository (or a deleted fork). */
+export interface PrInfo { headSha: string; headRef: string; baseRef: string; title: string; fromFork: boolean }
 export type AnalysisState = "analysing" | "testing" | "decided" | "incomplete" | "superseded";
 export interface AnalysisRow {
   id: string; repoId: number; prNumber: number; headSha: string; title: string; trigger: "webhook" | "manual"; state: AnalysisState;

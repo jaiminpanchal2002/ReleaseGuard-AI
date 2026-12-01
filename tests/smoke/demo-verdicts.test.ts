@@ -57,7 +57,7 @@ async function verdictFor(n: number) {
   gh.files.set(`main:${WORKFLOW_FILE}`, read(WORKFLOW_FILE));
   for (const f of filesUnder(path.join(repo, "src"), "src/")) gh.files.set(`main:${f}`, read(f));
   const diffText = fs.readFileSync(path.join(base, `primeshop-pr-${n}.diff`), "utf8");
-  gh.pr = { headSha: `pr-${n}-head`, headRef: `feature/pr-${n}`, baseRef: "main", title: `PR ${n}` };
+  gh.pr = { headSha: `pr-${n}-head`, headRef: `feature/pr-${n}`, baseRef: "main", title: `PR ${n}`, fromFork: false };
   gh.prFiles = prFilesFromPatch(diffText);
   const deps = { gh, store, appUrl: "https://rg.test", now: () => new Date() };
 

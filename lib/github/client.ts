@@ -16,7 +16,7 @@ export async function extractFromZip(zip: ArrayBuffer, fileName: string): Promis
 export const githubPort: GitHubPort = {
   async getPr(repo, prNumber) {
     const { data } = await (await kit(repo)).request("GET /repos/{owner}/{repo}/pulls/{pull_number}", { ...split(repo), pull_number: prNumber });
-    return { headSha: data.head.sha, headRef: data.head.ref, baseRef: data.base.ref, title: data.title };
+    return { headSha: data.head.sha, headRef: data.head.ref, baseRef: data.base.ref, title: data.title, fromFork: data.head.repo?.full_name !== data.base.repo.full_name };
   },
   async getPrFiles(repo, prNumber) {
     const o = await kit(repo);
