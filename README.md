@@ -8,10 +8,17 @@ This project holds two things on one site:
 |---|---|
 | `/` | Interactive presentation (arrow keys or space to move, **F** fullscreen, **O** overview) |
 | `/demo` | Working demo: analyses a PrimeShop pull request, runs real regression tests and returns GO / NO_GO |
+| `/app` | The real product: sign in with GitHub, connect repos, ReleaseGuard checks on every pull request |
 
 A PDF copy of the slides is in `public/presentation/ReleaseGuard-AI-Presentation.pdf`.
 
 The presentation shows a **Live demo ↗** button whenever the demo API is running next to it. Slide 15 plays a narrated walkthrough video (`public/presentation/media/releaseguard-walkthrough.mp4`).
+
+## Real product setup
+
+One-time setup (GitHub App, Neon database, environment variables) is in [docs/github-app-setup.md](docs/github-app-setup.md). Design: [docs/superpowers/specs/2026-12-01-releaseguard-real-app-design.md](docs/superpowers/specs/2026-12-01-releaseguard-real-app-design.md).
+
+The ReleaseGuard workflow runs from the default branch and reads `.releaseguard.yml` from it. PRs with 3000+ changed files end INCOMPLETE. Jest repos need `JEST_JUNIT_ADD_FILE_ATTRIBUTE=true`; the generated starter sets it.
 
 ## Run locally
 
@@ -61,7 +68,7 @@ app/            Next.js App Router (API routes for the demo)
 public/         Static presentation (/), media and demo UI (/demo)
 demo/           Engine, PrimeShop app, tests, data, demo UI  (see demo/README.md)
 video/          HyperFrames project for the walkthrough video (node build.cjs, then npm run check / npm run render)
-vercel.json     Routes and function settings
+vercel.json     Cron schedule (timeout sweep for stale analyses)
 ```
 
 ## Walkthrough video
@@ -79,4 +86,13 @@ Then copy the render to `public/presentation/media/`.
 
 ## Known limitations
 
-See [demo/README.md](demo/README.md#known-limitations). The deployment config was tested with the local server, which uses the same handlers, but not yet on Vercel itself.
+Demo: see [demo/README.md](demo/README.md#known-limitations). The deployment config was tested with the local server, which uses the same handlers, but not yet on Vercel itself.
+
+Real product (v1):
+- No LLM layer. Defect search is TF-IDF, with no embeddings.
+- Performance risk is not measured.
+- GitHub only.
+- Function detection is line-based.
+- The ReleaseGuard workflow runs from the default branch and reads `.releaseguard.yml` from it.
+- PRs with 3000+ changed files end INCOMPLETE.
+- Jest repos need `JEST_JUNIT_ADD_FILE_ATTRIBUTE=true` (the generated starter sets it).
