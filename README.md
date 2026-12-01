@@ -96,3 +96,4 @@ Real product (v1):
 - The ReleaseGuard workflow runs from the default branch and reads `.releaseguard.yml` from it.
 - PRs with 3000+ changed files end INCOMPLETE.
 - Jest repos need `JEST_JUNIT_ADD_FILE_ATTRIBUTE=true` (the generated starter sets it).
+- Dashboard access is per repository: you see the repos GitHub lists for you at sign-in. After installing the app on more repos, or gaining access to one, sign out and in again.

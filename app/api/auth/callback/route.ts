@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { githubApp } from "@/lib/github/app";
-import { linkUserInstallations, upsertInstallationRepos, upsertUser } from "@/lib/db/queries";
+import { linkUserInstallations, linkUserRepos, upsertInstallationRepos, upsertUser } from "@/lib/db/queries";
 
 export const runtime = "nodejs";
 
@@ -28,6 +28,19 @@ async function listInstallationRepos(user: UserKit, installationId: number): Pro
   return all;
 }
 
+interface InstallationItem { id: number; app_id: number; account: { login?: string; name?: string } | null }
+
+async function listUserInstallations(user: UserKit): Promise<InstallationItem[]> {
+  const all: InstallationItem[] = [];
+  for (let page = 1; page <= 20; page++) {
+    const { data } = await user.request("GET /user/installations", { per_page: 100, page });
+    const list = data.installations as unknown as InstallationItem[];
+    all.push(...list.map((i) => ({ id: i.id, app_id: i.app_id, account: i.account })));
+    if (list.length < 100) break;
+  }
+  return all;
+}
+
 export async function GET(req: Request) {
   if (!process.env.GITHUB_APP_CLIENT_ID || !process.env.GITHUB_APP_ID || !process.env.APP_URL) {
     return new Response("Sign-in is not configured", { status: 500 });
@@ -50,13 +63,16 @@ export async function GET(req: Request) {
     const user = await githubApp().oauth.getUserOctokit({ token: authentication.token });
     const { data: me } = await user.request("GET /user");
     const userId = await upsertUser({ id: Number(me.id), login: me.login, name: me.name, avatar_url: me.avatar_url });
-    const { data: inst } = await user.request("GET /user/installations", { per_page: 100 });
-    const mine = inst.installations.filter((i) => String(i.app_id) === process.env.GITHUB_APP_ID);
-    await linkUserInstallations(userId, mine.map((i) => ({ id: i.id, account: accountLogin(i.account as { login?: string; name?: string } | null) })));
+    const mine = (await listUserInstallations(user)).filter((i) => String(i.app_id) === process.env.GITHUB_APP_ID);
+    await linkUserInstallations(userId, mine.map((i) => ({ id: i.id, account: accountLogin(i.account) })));
+    // Repos listed here are the ones this user can see in each installation; access is granted per repo.
+    const visible: number[] = [];
     for (const i of mine) {
       const repos = await listInstallationRepos(user, i.id);
-      await upsertInstallationRepos(i.id, accountLogin(i.account as { login?: string; name?: string } | null), repos);
+      await upsertInstallationRepos(i.id, accountLogin(i.account), repos);
+      visible.push(...repos.map((r) => r.id));
     }
+    await linkUserRepos(userId, visible);
     s.userId = userId; s.login = me.login; s.avatarUrl = me.avatar_url; s.oauthState = undefined;
     await s.save();
     return NextResponse.redirect(new URL("/app/repos", appUrl), 302);

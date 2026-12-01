@@ -66,7 +66,7 @@ Two short, webhook-driven phases; no long-running server or queue.
 | `lib/config/` | Parse and validate `.releaseguard.yml` (zod schema); generate starter config | `yaml`, `zod` |
 | `lib/junit/` | Parse JUnit XML into `{file, name, status, durationMs, message}` cases | `fast-xml-parser` |
 | `lib/github/` | GitHub App auth, installation tokens, PR files, contents, workflow dispatch, artifact download, check runs, setup PR, issue import | `@octokit/app`, `@octokit/webhooks` |
-| `lib/db/` | Drizzle schema and queries, all repo access scoped by the user's installations | `drizzle-orm`, `@neondatabase/serverless` |
+| `lib/db/` | Drizzle schema and queries, all repo access scoped by the user's visible repos (`user_repos`) | `drizzle-orm`, `@neondatabase/serverless` |
 | `lib/pipeline/` | Phase A and Phase B orchestration and state transitions | the units above |
 | `app/api/github/webhook` | Verify signature, de-duplicate, route events to pipeline | `lib/github`, `lib/pipeline` |
 | `app/api/auth/*` | GitHub sign-in start/callback, sign-out | `iron-session` |
@@ -103,6 +103,7 @@ Rules: `{tests}` is replaced by the selected file paths inside the workflow; tes
 - `users(id, github_id unique, login, name, avatar_url, created_at)`
 - `installations(id, github_installation_id unique, account_login, created_at)`
 - `user_installations(user_id, installation_id)` — filled at sign-in from the user's accessible installations
+- `user_repos(user_id, repo_id)` — filled at sign-in from the repos GitHub lists for the user in each installation; dashboard access is per repo
 - `repos(id, installation_id, github_repo_id unique, full_name, default_branch, setup_status, updated_at)`
 - `analyses(id uuid, repo_id, pr_number, head_sha, trigger, state, stages jsonb, decision, risk, check_run_id, workflow_run_id, error, created_at, decided_at)`; unique (repo_id, pr_number, head_sha)
 - `defects(id, repo_id, source, external_ref, title, description, module, severity, tests text[], verified_by, verified_at, created_at)`
@@ -113,7 +114,7 @@ States: `analysing → testing → decided`, or `incomplete`, or `superseded`.
 ## 9. Security
 
 - Sessions: signed, HTTP-only, `SameSite=Lax` cookies (iron-session); CSRF protection on state-changing form posts via SameSite plus origin check.
-- Authorization: every dashboard and API query filters repos by the signed-in user's installations.
+- Authorization: every dashboard and API query filters repos through `user_repos` (the repos GitHub says the signed-in user can see, refreshed at each sign-in).
 - Webhooks: HMAC SHA-256 signature verification (`X-Hub-Signature-256`); duplicate deliveries ignored.
 - Least-privilege GitHub App permissions: Contents read & write (write only for the setup PR branch), Pull requests read & write, Checks read & write, Actions read & write, Issues read, Metadata read. Events: `installation`, `installation_repositories`, `pull_request`, `workflow_run`.
 - Secrets only in Vercel env: `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_WEBHOOK_SECRET`, `SESSION_SECRET`, `DATABASE_URL`, `CRON_SECRET`.

@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, lt, ne, or } from "drizzle-orm";
 import { db } from "./client";
-import { analyses, defects, installations, repos, userInstallations, users, webhookDeliveries } from "./schema";
+import { analyses, defects, installations, repos, userInstallations, userRepos, users, webhookDeliveries } from "./schema";
 import type { AnalysisRow, AnalysisState, RepoRef, StorePort } from "@/lib/pipeline/ports";
 import type { Defect } from "@/lib/engine/types";
 
@@ -42,7 +42,15 @@ export async function upsertInstallationRepos(githubInstallationId: number, acco
   const installationId = await upsertInstallation(githubInstallationId, account);
   for (const r of list) await repoUpsertQuery(installationId, r);
 }
-export const removeInstallation = (githubInstallationId: number) => db.delete(installations).where(eq(installations.githubInstallationId, githubInstallationId));
+// Replaces the user's repo links with exactly the repos GitHub says the user can see now.
+// Call after upserting those repos, so every GitHub id resolves to a repos row.
+export async function linkUserRepos(userId: number, githubRepoIds: number[]) {
+  await db.delete(userRepos).where(eq(userRepos.userId, userId));
+  if (!githubRepoIds.length) return;
+  const rows = await db.select({ id: repos.id }).from(repos).where(inArray(repos.githubRepoId, githubRepoIds));
+  if (rows.length) await db.insert(userRepos).values(rows.map((r) => ({ userId, repoId: r.id }))).onConflictDoNothing();
+}
+export const removeInstallation =(githubInstallationId: number) => db.delete(installations).where(eq(installations.githubInstallationId, githubInstallationId));
 export const removeRepos = (ids: number[]) => (ids.length ? db.delete(repos).where(inArray(repos.githubRepoId, ids)) : Promise.resolve());
 
 export async function repoByFullName(fullName: string): Promise<RepoRef | null> {
@@ -51,8 +59,9 @@ export async function repoByFullName(fullName: string): Promise<RepoRef | null> 
 }
 
 // --- user-scoped reads (every dashboard query goes through these) ---
+// Per-repo access: a user sees only repos GitHub listed for them at sign-in, not every repo of their installations.
 const userRepoFilter = (userId: number) =>
-  inArray(repos.installationId, db.select({ id: userInstallations.installationId }).from(userInstallations).where(eq(userInstallations.userId, userId)));
+  inArray(repos.id, db.select({ id: userRepos.repoId }).from(userRepos).where(eq(userRepos.userId, userId)));
 export const reposForUser = (userId: number) =>
   db.select(repoSelect).from(repos).innerJoin(installations, eq(repos.installationId, installations.id)).where(userRepoFilter(userId)).orderBy(repos.fullName);
 export const repoForUserQuery = (userId: number, repoId: number) =>
@@ -62,7 +71,7 @@ export async function repoForUser(userId: number, repoId: number) {
   return r ? toRepoRef(r) : null;
 }
 export const analysisForUserQuery = (userId: number, analysisId: string) =>
-  db.select().from(analyses).where(and(eq(analyses.id, analysisId), inArray(analyses.repoId, db.select({ id: repos.id }).from(repos).where(userRepoFilter(userId)))));
+  db.select().from(analyses).where(and(eq(analyses.id, analysisId), inArray(analyses.repoId, db.select({ id: userRepos.repoId }).from(userRepos).where(eq(userRepos.userId, userId)))));
 export async function analysisForUser(userId: number, analysisId: string) {
   const [a] = await analysisForUserQuery(userId, analysisId);
   return a ? toRow(a) : null;

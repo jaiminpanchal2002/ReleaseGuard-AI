@@ -2,24 +2,25 @@ import { describe, it, expect } from "vitest";
 import { reposForUser, repoForUserQuery, analysisForUserQuery,transitionQuery, staleQuery } from "@/lib/db/queries";
 
 describe("user scoping", () => {
-  it("repo listing is filtered through user_installations", () => {
+  it("repo listing is filtered through user_repos", () => {
     const { sql, params } = reposForUser(42).toSQL();
-    expect(sql).toContain('"user_installations"');
-    expect(sql).toContain('"user_installations"."user_id" = $1');
+    expect(sql).toContain('"user_repos"');
+    expect(sql).toContain('"user_repos"."user_id" = $1');
+    expect(sql).not.toContain('"user_installations"'); // access is per repo, not per installation
     expect(params).toContain(42);
   });
 });
 
 describe("user scoping of single-record reads", () => {
-  it("repoForUser filters through user_installations", () => {
+  it("repoForUser filters through user_repos", () => {
     const { sql, params } = repoForUserQuery(42, 7).toSQL();
-    expect(sql).toMatch(/"user_installations"\."user_id" = \$\d+/);
+    expect(sql).toMatch(/"user_repos"\."user_id" = \$\d+/);
     expect(params).toContain(42);
     expect(params).toContain(7);
   });
-  it("analysisForUser filters through user_installations", () => {
+  it("analysisForUser filters through user_repos", () => {
     const { sql, params } = analysisForUserQuery(42, "an-id").toSQL();
-    expect(sql).toMatch(/"user_installations"\."user_id" = \$\d+/);
+    expect(sql).toMatch(/"user_repos"\."user_id" = \$\d+/);
     expect(params).toContain(42);
     expect(params).toContain("an-id");
   });

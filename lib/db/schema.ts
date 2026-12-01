@@ -23,6 +23,11 @@ export const repos = pgTable("repos", {
   fullName: text("full_name").notNull(), defaultBranch: text("default_branch").notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+// Repos GitHub says a user can see (refreshed at sign-in); every dashboard read is scoped through this.
+export const userRepos = pgTable("user_repos", {
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  repoId: integer("repo_id").notNull().references(() => repos.id, { onDelete: "cascade" }),
+}, (t) => [primaryKey({ columns: [t.userId, t.repoId] })]);
 export const analyses = pgTable("analyses", {
   id: uuid("id").defaultRandom().primaryKey(),
   repoId: integer("repo_id").notNull().references(() => repos.id, { onDelete: "cascade" }),
