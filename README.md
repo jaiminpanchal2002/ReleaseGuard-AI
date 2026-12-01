@@ -9,7 +9,7 @@ This project holds two things on one site:
 | `/` | Interactive presentation (arrow keys or space to move, **F** fullscreen, **O** overview) |
 | `/demo` | Working demo: analyses a PrimeShop pull request, runs real regression tests and returns GO / NO_GO |
 
-A PDF copy of the slides is in `presentation/ReleaseGuard-AI-Presentation.pdf`.
+A PDF copy of the slides is in `public/presentation/ReleaseGuard-AI-Presentation.pdf`.
 
 The presentation shows a **Live demo ↗** button whenever the demo API is running next to it. Slide 15 plays a narrated walkthrough video (`public/presentation/media/releaseguard-walkthrough.mp4`).
 
@@ -27,33 +27,24 @@ Open http://localhost:4000 for the presentation and http://localhost:4000/demo f
 
 ## Deploy to Vercel
 
-The repository is ready for Vercel with no build step. `vercel.json` routes `/` and `/demo`, and `api/` holds two serverless functions.
-
-**Option A: Vercel CLI**
+This is a Next.js app. Vercel detects the framework and runs `npm run build`; no extra settings are needed. `vercel.json` only holds the cron schedule.
 
 ```powershell
 npm i -g vercel
 vercel login
 cd "D:\ReleaseGuard AI"
-vercel          # first run: answer the prompts (framework "Other", no build command, keep the root directory)
+vercel          # first run: answer the prompts, keep the root directory
 vercel --prod   # publish the production URL
 ```
 
-**Option B: GitHub + Vercel dashboard**
-
-1. Push this folder to a GitHub repository.
-2. In Vercel, choose **Add New → Project** and import the repository.
-3. Keep the defaults: Framework preset *Other*, no build command, root directory `./`.
-4. Click **Deploy**.
-
-After deploying, open `https://<your-project>.vercel.app/` for the presentation and `/demo` for the live demo. Run both pull requests once to warm up the functions before you go on stage.
+Or push the folder to GitHub and import the repository in the Vercel dashboard with the defaults.
 
 ### How the demo runs on Vercel
 
-- `api/run.js` streams each pipeline stage as server-sent events. One run takes about 8 seconds, mostly deliberate pacing so an audience can follow.
-- Each run builds the candidate app in `/tmp` (the only writable folder on Vercel) and runs the registered tests with `node --test` in a child process.
-- The release report is sent with the final event, so the download works even though serverless instances don't share disk.
-- `vercel.json` bundles `demo/engine`, `data`, `scenarios`, `primeshop` and `tests` into the functions and allows up to 60 seconds per run.
+- `/`, `/media/*` and `/demo` are static files under `public/`, mapped by the rewrites in `next.config.ts`.
+- The demo API is `app/api/bootstrap` and `app/api/run`. `app/api/run` streams each pipeline stage as server-sent events; one run takes about 8 seconds, mostly deliberate pacing so an audience can follow.
+- Each run builds the candidate app in the OS temp folder and runs the registered tests with `node --test` in a child process. The release report is sent with the final event.
+- `outputFileTracingIncludes` in `next.config.ts` bundles `demo/` into the functions, and `maxDuration` allows up to 60 seconds per run.
 
 ## Tests
 
@@ -84,7 +75,7 @@ npm run check
 npx hyperframes@0.10.4 render -o renders/releaseguard-walkthrough.mp4 --crf 26
 ```
 
-Then copy the render to `presentation/media/`.
+Then copy the render to `public/presentation/media/`.
 
 ## Known limitations
 

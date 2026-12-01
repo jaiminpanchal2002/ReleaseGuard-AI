@@ -1,6 +1,5 @@
 import os from "node:os";
 import path from "node:path";
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const { runRelease, listScenarios } = require("../../../demo/engine");
 
 export const runtime = "nodejs";
