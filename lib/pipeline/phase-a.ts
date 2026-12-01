@@ -35,7 +35,7 @@ export async function startAnalysis(deps: Deps, { repo, prNumber, trigger }: { r
   let row: AnalysisRow;
   if (existing) {
     // Manual re-run, or a commit returning after being superseded: reuse the row (unique key repo+pr+sha).
-    row = await deps.store.updateAnalysis(existing.id, { state: "analysing", title: pr.title, trigger, stages: {}, decision: null, risk: null, error: null, checkRunId: null, workflowRunId: null, decidedAt: null });
+    row = await deps.store.updateAnalysis(existing.id, { state: "analysing", title: pr.title, trigger, stages: {}, decision: null, risk: null, error: null, checkRunId: null, workflowRunId: null, decidedAt: null, createdAt: deps.now() });
   } else {
     row = await deps.store.insertAnalysis({ repoId: repo.id, prNumber, headSha: pr.headSha, title: pr.title, trigger, state: "analysing", stages: {}, decision: null, risk: null, checkRunId: null, workflowRunId: null, error: null });
   }

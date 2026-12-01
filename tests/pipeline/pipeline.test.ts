@@ -200,3 +200,17 @@ describe("hardening", () => {
     expect((row.stages as { unpatched: string[] }).unpatched).toEqual(["refunds.js"]);
   });
 });
+
+describe("re-run timeout clock", () => {
+  it("a manual re-run of an old row is not expired by the next sweep", async () => {
+    gh.files.delete("main:.releaseguard.yml");
+    const a = await startAnalysis(deps(), { repo: store.repo, prNumber: 142, trigger: "webhook" });
+    expect(a.decision).toBe("INCOMPLETE");
+    await store.updateAnalysis(a.id, { createdAt: new Date(Date.now() - 31 * 60 * 1000) });
+    gh.files.set("main:.releaseguard.yml", CONFIG);
+    const b = await startAnalysis(deps(), { repo: store.repo, prNumber: 142, trigger: "manual" });
+    expect(b.id).toBe(a.id);
+    expect(await expireStaleAnalyses(deps())).toBe(0);
+    expect((await store.getAnalysis(a.id))!.state).toBe("testing");
+  });
+});
