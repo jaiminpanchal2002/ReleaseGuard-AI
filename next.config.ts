@@ -1,6 +1,13 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
+  // Old URLs from before the move to public/ (shared links keep working).
+  async redirects() {
+    return [
+      { source: "/presentation/ReleaseGuard-AI-Presentation.html", destination: "/", permanent: true },
+      { source: "/demo/ui/index.html", destination: "/demo", permanent: true },
+    ];
+  },
   async rewrites() {
     return [
       { source: "/", destination: "/presentation/index.html" },

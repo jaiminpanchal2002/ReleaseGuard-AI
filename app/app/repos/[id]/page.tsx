@@ -15,10 +15,12 @@ export default async function RepoPage({ params }: { params: Promise<{ id: strin
   if (!Number.isInteger(id) || id <= 0) notFound();
   const repo = await repoForUser(userId, id);
   if (!repo) notFound();
-  const [cfgText, wf, list, defects] = await Promise.all([
-    githubPort.getFileText(repo, ".releaseguard.yml", repo.defaultBranch), githubPort.getFileText(repo, WORKFLOW_FILE, repo.defaultBranch),
-    analysesForRepo(repo.id), defectsForRepo(repo.id),
-  ]);
+  // GitHub errors (revoked install, rate limit, outage) must not take down the page.
+  const setup = Promise.all([githubPort.getFileText(repo, ".releaseguard.yml", repo.defaultBranch), githubPort.getFileText(repo, WORKFLOW_FILE, repo.defaultBranch)])
+    .then(([cfgText, wf]) => ({ ok: true as const, cfgText, wf }))
+    .catch((e: unknown) => { console.error("ReleaseGuard setup status read failed", e); return { ok: false as const, cfgText: null, wf: null }; });
+  const [status, list, defects] = await Promise.all([setup, analysesForRepo(repo.id), defectsForRepo(repo.id)]);
+  const { cfgText, wf } = status;
   const cfg = cfgText ? parseConfig(cfgText) : null;
   const ready = cfg?.ok && wf;
   return (
@@ -26,11 +28,15 @@ export default async function RepoPage({ params }: { params: Promise<{ id: strin
       <h1 className="font-mono text-2xl">{repo.fullName}</h1>
       <Card className="mt-6">
         <h2 className="text-xl font-semibold">Setup</h2>
-        <ul className="mt-3 space-y-1 text-sm">
-          <li>.releaseguard.yml: {!cfgText ? "missing" : cfg?.ok ? "valid" : <span className="text-red-300">invalid: {cfg && !cfg.ok && cfg.errors.join("; ")}</span>}</li>
-          <li>{WORKFLOW_FILE}: {wf ? "present" : "missing"}</li>
-        </ul>
-        {!ready && (
+        {!status.ok ? (
+          <p className="mt-3 text-sm text-red-300">Could not read setup status from GitHub.</p>
+        ) : (
+          <ul className="mt-3 space-y-1 text-sm">
+            <li>.releaseguard.yml: {!cfgText ? "missing" : cfg?.ok ? "valid" : <span className="text-red-300">invalid: {cfg && !cfg.ok && cfg.errors.join("; ")}</span>}</li>
+            <li>{WORKFLOW_FILE}: {wf ? "present" : "missing"}</li>
+          </ul>
+        )}
+        {status.ok && !ready && (
           <form action={`/api/repos/${repo.id}/setup-pr`} method="post" className="mt-4">
             <button className="rounded-lg bg-accent px-4 py-2 font-semibold">Open setup PR</button>
             <p className="mt-2 text-xs text-slate-400">Adds the missing files on a new branch. Review module paths and mark smoke/critical tests before merging. If you change junit_path, change the upload path in the workflow too.</p>

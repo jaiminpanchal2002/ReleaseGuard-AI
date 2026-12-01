@@ -9,6 +9,16 @@ describe("static assets moved", () => {
   });
 });
 
+describe("old URLs", () => {
+  it("redirect permanently to the new presentation and demo paths", async () => {
+    const { default: config } = await import("@/next.config");
+    expect(await config.redirects!()).toEqual(expect.arrayContaining([
+      { source: "/presentation/ReleaseGuard-AI-Presentation.html", destination: "/", permanent: true },
+      { source: "/demo/ui/index.html", destination: "/demo", permanent: true },
+    ]));
+  });
+});
+
 describe("demo bootstrap route", () => {
   it("returns two scenarios", async () => {
     const { GET } = await import("@/app/api/bootstrap/route");
