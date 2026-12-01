@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -41,8 +41,12 @@ beforeAll(() => {
   execFileSync(process.execPath, [path.join(root, "scripts/make-demo-repo.mjs"), repo], { cwd: root, stdio: "ignore" });
   const up = defectsFromUpload(fs.readFileSync(path.join(base, "defects.csv"), "utf8"), "csv");
   if (!up.ok) throw new Error(up.errors.join("; "));
-  defects = up.rows.map((r) => ({ id: r.externalRef, module: r.module, severity: r.severity, verified: true, title: r.title, description: r.description, tests: r.tests }));
+  defects = up.rows.map((r) => ({ id: r.externalRef ?? "", module: r.module, severity: r.severity, verified: true, title: r.title, description: r.description ?? "", tests: r.tests ?? [] }));
 }, 60_000);
+
+afterAll(() => {
+  if (base) fs.rmSync(base, { recursive: true, force: true });
+});
 
 async function verdictFor(n: number) {
   const read = (p: string) => fs.readFileSync(path.join(repo, p), "utf8");
