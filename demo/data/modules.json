@@ -1,0 +1,34 @@
+{
+  "files": {
+    "auth.js": "auth",
+    "products.js": "products",
+    "cart.js": "cart",
+    "money.js": "cart",
+    "inventory.js": "inventory",
+    "payments.js": "payments",
+    "orders.js": "orders",
+    "refunds.js": "refunds",
+    "checkout/pricing.js": "checkout",
+    "checkout/checkout.js": "checkout"
+  },
+  "consumers": {
+    "products": ["cart"],
+    "cart": ["checkout"],
+    "auth": ["checkout"],
+    "checkout": ["payments", "orders", "inventory"],
+    "payments": ["refunds"],
+    "orders": ["refunds"],
+    "inventory": [],
+    "refunds": []
+  },
+  "apis": {
+    "auth": ["POST /api/login"],
+    "products": ["GET /api/products"],
+    "cart": ["POST /api/cart/items"],
+    "checkout": ["POST /api/checkout/confirm"],
+    "payments": ["POST /api/payments/capture"],
+    "orders": ["GET /api/orders/{id}"],
+    "refunds": ["POST /api/refunds"],
+    "inventory": ["GET /api/inventory/{sku}"]
+  }
+}

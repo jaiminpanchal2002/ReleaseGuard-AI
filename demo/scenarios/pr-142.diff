@@ -1,0 +1,21 @@
+diff --git a/checkout/pricing.js b/checkout/pricing.js
+--- a/checkout/pricing.js
++++ b/checkout/pricing.js
+@@ -1,12 +1,13 @@
+-const { subtotal } = require("../cart");
++const { subtotal, quantity } = require("../cart");
+ const { round } = require("../money");
+ 
+-// A coupon takes a flat amount off the order: { code, value }.
++// A coupon takes an amount off the order: { code, value, perItem }.
++// perItem coupons take `value` off every unit in the cart.
+ function priceCart(cart, coupon) {
+   const sub = subtotal(cart);
+-  const discount = coupon ? Math.min(coupon.value, sub) : 0;
++  const discount = coupon ? (coupon.perItem ? coupon.value * quantity(cart) : coupon.value) : 0;
+   const total = round(sub - discount);
+-  return { subtotal: sub, discount, total, refundable: total };
++  return { subtotal: sub, discount, total, refundable: sub };
+ }
+ 
+ module.exports = { priceCart };

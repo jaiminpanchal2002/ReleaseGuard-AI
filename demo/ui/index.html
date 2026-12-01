@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReleaseGuard AI Live Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: control rail on the left, a live evidence feed on the right that grows stage by stage. */
+:root{
+  color-scheme:dark;
+  --bg:#0B1628; --surface:#122440; --surface-2:#172D4E; --line:#24406A; --line-soft:#1A3155;
+  --text:#EAF0FA; --muted:#9AACCA; --dim:#6F84A6;
+  --accent:#4285E8; --accent-ink:#8DB6F5;
+  --go:#16A34A; --go-ink:#4ADE80; --warn:#D97706; --warn-ink:#FBBF24; --danger:#DC2626; --danger-ink:#F87171;
+  --font:"DM Sans","Segoe UI",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --ease:cubic-bezier(.22,.8,.24,1);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent-ink);outline-offset:3px;border-radius:6px}
+.mono{font-family:var(--mono)} .tab{font-variant-numeric:tabular-nums}
+h1,h2,h3,h4{margin:0;letter-spacing:-.02em;line-height:1.15}
+p{margin:0}
+
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:14px max(16px,3vw);background:rgba(11,22,40,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line-soft)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;white-space:nowrap}
+.live{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink);font-weight:600;margin-left:auto}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.live.on i{background:var(--go-ink);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.3}}
+
+.layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;padding:24px max(16px,3vw) 60px;max-width:1400px;margin:0 auto}
+aside{position:sticky;top:76px;align-self:start;display:grid;gap:16px}
+.label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.pr-opt{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line-soft);border-radius:12px;padding:14px;transition:border-color .2s,background .2s}
+.pr-opt:hover{border-color:var(--line)}
+.pr-opt[aria-pressed="true"]{border-color:var(--accent);background:var(--surface-2)}
+.pr-opt .num{font-family:var(--mono);font-size:12px;color:var(--accent-ink)}
+.pr-opt strong{display:block;margin-top:4px;font-size:15px}
+.pr-opt small{display:block;margin-top:4px;color:var(--muted);font-size:13px}
+.run{width:100%;padding:13px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;font-size:15px;transition:filter .2s}
+.run:hover{filter:brightness(1.1)} .run:disabled{opacity:.5;cursor:progress}
+.timeline{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.timeline li{display:flex;align-items:center;gap:10px;padding:6px 4px;color:var(--dim);font-size:14px}
+.timeline .d{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line);flex:none;display:grid;place-items:center;font-size:10px}
+.timeline li.run-now{color:var(--text)} .timeline li.run-now .d{border-color:var(--accent);border-top-color:transparent;animation:spin .8s linear infinite}
+.timeline li.done{color:var(--muted)} .timeline li.done .d{background:var(--accent);border-color:var(--accent);color:#fff}
+@keyframes spin{to{transform:rotate(360deg)}}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.facts div{background:var(--surface);border:1px solid var(--line-soft);border-radius:10px;padding:10px}
+.facts b{display:block;font-size:20px} .facts span{font-size:12px;color:var(--muted)}
+
+.feed{display:grid;gap:16px;min-width:0}
+.empty{border:1px dashed var(--line);border-radius:16px;padding:48px 24px;text-align:center;color:var(--muted)}
+.empty h2{color:var(--text);font-size:26px;margin-bottom:8px}
+.card{background:var(--surface);border:1px solid var(--line-soft);border-radius:16px;padding:20px;min-width:0;animation:rise .5s var(--ease)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.who{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink);font-weight:600}
+.card-head h3{font-size:20px;margin-top:3px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.tag.go{color:var(--go-ink);border-color:rgba(22,163,74,.5);background:rgba(22,163,74,.12)}
+.tag.warn{color:var(--warn-ink);border-color:rgba(217,119,6,.5);background:rgba(217,119,6,.12)}
+.tag.danger{color:var(--danger-ink);border-color:rgba(220,38,38,.55);background:rgba(220,38,38,.13)}
+.tag.info{color:var(--accent-ink);border-color:rgba(66,133,232,.5);background:rgba(66,133,232,.12)}
+.row{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--muted);font-size:13px;font-family:var(--mono)}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+.code{background:var(--bg);border:1px solid var(--line-soft);border-radius:12px;font-family:var(--mono);font-size:12.5px;line-height:1.7;overflow-x:auto}
+.code .f{padding:7px 12px;border-bottom:1px solid var(--line-soft);color:var(--muted);font-size:12px}
+.code pre{margin:0;padding:8px 0}
+.code span{display:block;padding:0 12px;white-space:pre}
+.code .a{background:rgba(22,163,74,.13);color:#B7F0C8} .code .r{background:rgba(220,38,38,.13);color:#FBC4C4} .code .h{color:var(--accent-ink)} .code .c{color:var(--muted)}
+.sig{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line-soft)}
+.sig:last-child{border-bottom:0}
+.sig b{font-size:14px} .sig p{grid-column:2;color:var(--muted);font-size:13px}
+.graph{width:100%;height:auto;max-height:340px}
+.graph line{stroke:var(--line);stroke-width:1.5}
+.graph line.hot{stroke:var(--warn);stroke-dasharray:5 5;animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-20}}
+.graph rect{fill:#0E1D35;stroke:#2A4A78;stroke-width:1.5}
+.graph text{fill:#C8D5EA;font-family:var(--font);font-size:14px;font-weight:600;text-anchor:middle;dominant-baseline:central}
+.graph .d0 rect{fill:#1B3A6B;stroke:#4285E8;stroke-width:2.5}
+.graph .d1 rect{fill:#3A2A10;stroke:#D97706}
+.graph .d2 rect{fill:#2A2414;stroke:#8A6A2A;stroke-dasharray:4 3}
+.apis{display:grid;gap:6px;font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.match{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:12px 14px;background:var(--bg);border:1px solid var(--line-soft);border-radius:12px;align-items:center}
+.match + .match{margin-top:8px}
+.match.off{opacity:.45}
+.match .id{font-family:var(--mono);font-size:12px;color:var(--accent-ink)}
+.match h4{font-size:15px;margin-top:2px}
+.match .score{font-family:var(--mono);font-size:20px;font-weight:600}
+.match .meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+td,th{padding:8px 10px;border-bottom:1px solid var(--line-soft);text-align:left;vertical-align:top}
+th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600}
+td.m{font-family:var(--mono);word-break:break-word}
+tr.off td{color:var(--dim)}
+tr.new{animation:rise .35s var(--ease)}
+.err{font-family:var(--mono);font-size:12px;color:#FBC4C4;margin-top:4px}
+.big{font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.score-wrap{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center}
+.ring{width:120px;height:120px}
+.ring circle{fill:none;stroke-width:10}
+.ring .bgc{stroke:var(--line-soft)}
+.ring .fg{stroke-linecap:round;transition:stroke-dashoffset 1.2s var(--ease)}
+.ring text{fill:var(--text);font-family:var(--font);font-weight:800;font-size:30px;text-anchor:middle;dominant-baseline:central}
+.ring .cap{font-size:10px;font-weight:600;fill:var(--muted);letter-spacing:.1em}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:130px 1fr 60px;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:9px;background:var(--bg);border-radius:6px;overflow:hidden;border:1px solid var(--line-soft)}
+.bar .t i{display:block;height:100%;width:0;border-radius:6px;transition:width 1s var(--ease)}
+.bar .v{font-family:var(--mono);text-align:right;color:var(--muted);font-size:13px}
+.verdict{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;padding:20px;border-radius:14px;border:1px solid}
+.verdict .stamp{font-size:52px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.v-GO{background:rgba(22,163,74,.1);border-color:rgba(22,163,74,.5)} .v-GO .stamp{color:var(--go-ink)}
+.v-NO_GO{background:rgba(220,38,38,.1);border-color:rgba(220,38,38,.5)} .v-NO_GO .stamp{color:var(--danger-ink)}
+.v-REVIEW{background:rgba(217,119,6,.1);border-color:rgba(217,119,6,.5)} .v-REVIEW .stamp{color:var(--warn-ink)}
+.v-INCOMPLETE{background:var(--bg);border-color:var(--line)} .v-INCOMPLETE .stamp{color:var(--muted)}
+.reasons{display:grid;gap:8px;margin-top:14px}
+.reason{display:grid;grid-template-columns:100px 1fr;gap:12px;font-size:14px;color:var(--muted);padding-bottom:8px;border-bottom:1px solid var(--line-soft)}
+.reason b{color:var(--text);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.dl{display:inline-flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.dl a{color:var(--text);text-decoration:none;font-size:14px;padding:9px 14px;border-radius:9px;border:1px solid var(--line);background:var(--bg)}
+.dl a:hover{border-color:var(--accent)}
+.note{font-size:12.5px;color:var(--dim);margin-top:10px}
+
+@media (max-width:980px){
+  .layout{grid-template-columns:1fr}
+  aside{position:static}
+  .two,.score-wrap,.verdict{grid-template-columns:1fr}
+}
+@media (max-width:560px){ .bar{grid-template-columns:96px 1fr 50px} .reason{grid-template-columns:1fr} }
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7L16 2Z" fill="#172D4E" stroke="#4285E8" stroke-width="2"/><path d="m10.5 16 3.8 3.8 7.4-7.6" fill="none" stroke="#8DB6F5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    ReleaseGuard AI
+  </div>
+  <span class="tag">PrimeShop · synthetic data</span>
+  <span class="live" id="live"><i></i><span id="liveText">Idle</span></span>
+  <a class="tag" href="/" style="text-decoration:none">← Presentation</a>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="label">Incoming pull requests</div>
+    <div id="prs" style="display:grid;gap:8px"></div>
+    <button class="run" id="runBtn" type="button">Run ReleaseGuard</button>
+    <div class="label" style="margin-top:6px">Pipeline</div>
+    <ol class="timeline" id="timeline"></ol>
+    <div class="facts" id="facts"></div>
+  </aside>
+
+  <main class="feed" id="feed" aria-live="polite">
+    <div class="empty">
+      <h2>Pick a pull request and run it</h2>
+      <p>ReleaseGuard reads the diff, maps impact, recalls past defects, runs the selected PrimeShop tests for real, then decides.</p>
+    </div>
+  </main>
+</div>
+
+<script>
+const STAGES = [
+  ["pr", "Pull request received"], ["change", "ChangeIQ · analyse diff"], ["impact", "ImpactGraph · blast radius"],
+  ["bugdna", "BugDNA · past defects"], ["selection", "TestPilot · select tests"], ["execution", "Execute tests"],
+  ["risk", "RiskIQ · score"], ["gate", "ReleaseGate · decide"],
+];
+const POS = { products:[90,46], auth:[260,46], cart:[90,170], checkout:[260,170], payments:[430,110], orders:[430,230], refunds:[260,294], inventory:[90,294] };
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]);
+const blobUrl = (text, type) => URL.createObjectURL(new Blob([text], { type }));
+const sevTag =(s) => ({ critical:"danger", high:"danger", medium:"warn", low:"" })[s] ?? "";
+let boot, chosen, source, liveRows;
+
+fetch("/api/bootstrap").then((r) => r.json()).then((b) => {
+  boot = b;
+  $("#prs").innerHTML = b.scenarios.map((s) => `
+    <button class="pr-opt" type="button" data-id="${esc(s.id)}" aria-pressed="false">
+      <span class="num">PR #${esc(s.number)} · ${esc(s.branch)}</span>
+      <strong>${esc(s.title)}</strong><small>${esc(s.summary)}</small>
+    </button>`).join("");
+  $("#facts").innerHTML = `<div><b class="tab">${b.testsTotal}</b><span>registered tests</span></div><div><b class="tab">${b.defects.verified}/${b.defects.total}</b><span>defects verified</span></div>`;
+  choose(b.scenarios[0].id);
+  resetTimeline();
+});
+
+$("#prs").addEventListener("click", (e) => { const b = e.target.closest("[data-id]"); if (b && !source) choose(b.dataset.id); });
+function choose(id) {
+  chosen = id;
+  document.querySelectorAll(".pr-opt").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.id === id)));
+}
+function resetTimeline() {
+  $("#timeline").innerHTML = STAGES.map(([k, l]) => `<li data-k="${k}"><span class="d"></span>${l}</li>`).join("");
+}
+function mark(k) {
+  const li = document.querySelector(`#timeline li[data-k="${k}"]`);
+  li.className = "done";
+  li.querySelector(".d").textContent = "✓";
+  if (li.nextElementSibling) li.nextElementSibling.className = "run-now";
+}
+function setLive(on, text) { $("#live").classList.toggle("on", on); $("#liveText").textContent = text; }
+
+function card(who, title, tag, body) {
+  const el = document.createElement("section");
+  el.className = "card";
+  el.innerHTML = `<div class="card-head"><div><div class="who">${who}</div><h3>${title}</h3></div>${tag || ""}</div>${body}`;
+  $("#feed").appendChild(el);
+  el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "end" });
+  return el;
+}
+
+$("#runBtn").addEventListener("click", () => {
+  if (source) return;
+  $("#feed").innerHTML = "";
+  resetTimeline();
+  document.querySelector("#timeline li").className = "run-now";
+  $("#runBtn").disabled = true;
+  document.querySelectorAll(".pr-opt").forEach((b) => (b.disabled = true));
+  setLive(true, "Running");
+  source = new EventSource(`/api/run?scenario=${encodeURIComponent(chosen)}`);
+  const on = (k, fn) => source.addEventListener(k, (e) => { const d = JSON.parse(e.data); fn(d); if (STAGES.some(([s]) => s === k)) mark(k); });
+
+  on("pr", (d) => card("Trigger", `PR #${esc(d.number)} · ${esc(d.title)}`, `<span class="tag info">run ${esc(d.runId)}</span>`,
+    `<div class="row"><span>primeshop/main ← ${esc(d.branch)}</span><span>build ${esc(d.commit)}</span><span>author ${esc(d.author)}</span></div>
+     <p style="color:var(--muted);margin-top:10px">${esc(d.summary)}</p>`));
+
+  on("change", (d) => {
+    const diffHtml = d.diff.replace(/\r\n/g, "\n").split("\n").filter((l) => !/^(diff --git|---|\+\+\+)/.test(l) && l !== "")
+      .map((l) => `<span class="${l.startsWith("@@") ? "h" : l[0] === "+" ? "a" : l[0] === "-" ? "r" : "c"}">${esc(l)}</span>`).join("");
+    card("ChangeIQ", "What changed?", `<span class="tag">${d.files.length} file · ${d.functions.length} function</span>`,
+      `<div class="two">
+        <div class="code"><div class="f">${d.files.map((f) => `${esc(f.path)} <span style="color:var(--go-ink)">+${f.added}</span> <span style="color:var(--danger-ink)">−${f.removed}</span>`).join("<br>")} · fn ${esc(d.functions.join(", ") || "module scope")}</div><pre>${diffHtml}</pre></div>
+        <div>${d.signals.map((s) => `<div class="sig"><span class="tag ${sevTag(s.severity)}">${esc(s.severity)}</span><b>${esc(s.title)}</b><p>${esc(s.detail)}</p></div>`).join("") || "<p>No risk signals.</p>"}</div>
+      </div>`);
+  });
+
+  on("impact", (d) => {
+    const depth = new Map(d.modules.map((m) => [m.module, m.depth]));
+    const edges = Object.entries(boot.consumers).flatMap(([from, tos]) => tos.map((to) => [from, to]));
+    const lines = edges.map(([a, b]) => `<line class="${depth.has(a) && depth.has(b) ? "hot" : ""}" x1="${POS[a][0]}" y1="${POS[a][1]}" x2="${POS[b][0]}" y2="${POS[b][1]}"/>`).join("");
+    const nodes = Object.entries(POS).map(([m, [x, y]]) => `<g class="${depth.has(m) ? "d" + Math.min(depth.get(m), 2) : ""}"><rect x="${x - 60}" y="${y - 20}" width="120" height="40" rx="10"/><text x="${x}" y="${y}">${m[0].toUpperCase() + m.slice(1)}</text></g>`).join("");
+    card("ImpactGraph", "What could break?", `<span class="tag warn">${d.modules.length - d.changed.length} modules downstream</span>`,
+      `<div class="two"><svg class="graph" viewBox="0 0 520 340" role="img" aria-label="Module dependency graph">${lines}${nodes}</svg>
+       <div><div class="label" style="margin-bottom:8px">Affected APIs</div><div class="apis">${d.modules.flatMap((m) => m.apis.map((a) => `<div>${esc(a)} <span style="color:var(--dim)">· ${esc(m.module)}, depth ${m.depth}</span></div>`)).join("")}</div>
+       <p class="note">Blue: changed. Amber: direct consumer. Dashed: indirect.</p></div></div>`);
+  });
+
+  on("bugdna", (d) => card("BugDNA", "Has this happened before?", `<span class="tag">hybrid retrieval · verified only</span>`,
+    d.matches.map((m) => `<div class="match ${m.used ? "" : "off"}"><div><div class="id">${esc(m.id)}</div><h4>${esc(m.title)}</h4></div>
+      <div class="score tab" style="color:${m.used ? (m.severity === "critical" ? "var(--danger-ink)" : "var(--warn-ink)") : "var(--muted)"}">${m.score.toFixed(2)}</div>
+      <div class="meta"><span class="tag ${sevTag(m.severity)}">${esc(m.severity)}</span><span class="tag">${esc(m.module)}</span>text ${m.lexical.toFixed(2)} · ${m.used ? "linked tests: " + esc(m.tests.join(", ")) : "below threshold, not used"}</div></div>`).join("")
+    + `<p class="note">${d.unverifiedSkipped} unverified defect(s) excluded until a person verifies them.</p>`));
+
+  on("selection", (d) => {
+    const sel = d.tests.filter((t) => t.selected);
+    card("TestPilot", `${sel.length} of ${d.total} registered tests selected`, `<span class="tag">deterministic</span>`,
+      `<div style="overflow-x:auto"><table><thead><tr><th>Test</th><th>Why</th><th>Critical</th></tr></thead><tbody>
+      ${d.tests.map((t) => `<tr class="${t.selected ? "" : "off"}"><td class="m">${esc(t.id)}</td><td>${t.selected ? esc(t.reasons.join(" · ")) : "not affected"}</td><td>${t.critical ? '<span class="tag danger">critical</span>' : ""}</td></tr>`).join("")}
+      </tbody></table></div>`);
+  });
+
+  on("execution:start", (d) => {
+    const el = card("Test Execution", "Running selected tests", `<span class="tag info">node:test · build ${esc(d.commit)}</span>`,
+      `<div style="overflow-x:auto"><table><thead><tr><th>Test case</th><th>Result</th><th>Time</th></tr></thead><tbody id="liveRows"></tbody></table></div><p class="note" id="execNote">Executing in an isolated child process…</p>`);
+    liveRows = el.querySelector("#liveRows");
+  });
+  on("test", (r) => {
+    if (!liveRows) return;
+    const tr = document.createElement("tr");
+    tr.className = "new";
+    tr.innerHTML = `<td class="m">${esc(r.testId || "?")} <span style="color:var(--dim)">› ${esc(r.name)}</span>${r.error ? `<div class="err">${esc(r.error)}</div>` : ""}</td>
+      <td><span class="tag ${r.status === "pass" ? "go" : "danger"}">${r.status.toUpperCase()}</span></td><td class="m tab" style="color:var(--dim)">${r.ms}ms</td>`;
+    liveRows.appendChild(tr);
+    tr.scrollIntoView({ block: "nearest" });
+  });
+  on("execution", (d) => {
+    const note = $("#execNote");
+    const pass = d.results.filter((r) => r.status === "pass").length;
+    if (note) note.textContent = d.infraError ? `Infrastructure problem: ${d.infraError}` : `${d.results.length} test cases in ${d.durationMs} ms: ${pass} passed, ${d.results.length - pass} failed. Raw log and results saved as evidence.`;
+    if (!liveRows && d.infraError) card("Test Execution", "Run failed", "", `<p class="err">${esc(d.infraError)}</p>`);
+  });
+
+  on("risk", (d) => {
+    const color = d.risk >= d.bands.noGo ? "var(--danger)" : d.risk >= d.bands.review ? "var(--warn)" : "var(--go)";
+    const names = { tests: "Test failures", change: "Code change", history: "Past defects", coverage: "Coverage gaps", performance: "Performance" };
+    const el = card("RiskIQ", "How risky is this release?", `<span class="tag">weights from policy.json</span>`,
+      `<div class="score-wrap"><svg class="ring" viewBox="0 0 120 120" aria-label="Readiness ${d.readiness} out of 100"><circle class="bgc" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" stroke="${color}" stroke-dasharray="314.2" stroke-dashoffset="314.2" transform="rotate(-90 60 60)"/><text x="60" y="55" class="tab">${d.readiness}</text><text x="60" y="82" class="cap">READINESS</text></svg>
+      <div><div style="color:var(--muted);font-size:14px">Risk score <span class="big tab" style="color:${color};display:block">${d.risk}<span style="font-size:16px;color:var(--muted);font-weight:500"> / 100</span></span></div>
+      <div class="bars" style="margin-top:14px">${d.parts.map((p) => `<div class="bar"><span>${names[p.key] || esc(p.key)}</span><div class="t"><i data-w="${p.weight ? (p.points / p.weight) * 100 : 0}" style="background:${color}"></i></div><span class="v">${p.points}/${p.weight}</span></div>`).join("")}</div>
+      <p class="note">Performance is not measured in this demo, so it adds 0.</p></div></div>`);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      el.querySelector(".fg").style.strokeDashoffset = (314.2 * (1 - d.readiness / 100)).toFixed(1);
+      el.querySelectorAll(".bar i").forEach((i) => (i.style.width = i.dataset.w + "%"));
+    }));
+  });
+
+  on("gate", (d) => {
+    const msg = { GO: "Safe to release on this evidence.", NO_GO: "Release blocked.", REVIEW: "A person needs to review before release.", INCOMPLETE: "Not enough evidence to decide." }[d.decision];
+    card("ReleaseGate", "The decision", `<span class="tag">report saved</span>`,
+      `<div class="verdict v-${esc(d.decision)}"><div class="stamp">${esc(d.decision)}</div><div style="color:var(--muted)">${msg}</div></div>
+       <div class="reasons">${d.reasons.map((r) => `<div class="reason"><b>${esc(r.kind)}</b><span>${esc(r.text)}</span></div>`).join("")}</div>
+       <div class="dl"><a href="${blobUrl(d.reportMd, "text/markdown")}" download="releaseguard-${esc(d.runId)}.md">Download report (.md)</a><a href="${blobUrl(JSON.stringify(d.report, null, 2), "application/json")}" download="releaseguard-${esc(d.runId)}.json">Evidence (.json)</a></div>`);
+    finish(d.decision);
+  });
+
+  source.addEventListener("error", (e) => {
+    if (e.data) { const d = JSON.parse(e.data); card("Error", "The run stopped", "", `<p class="err">${esc(d.message)}</p>`); }
+    finish(null);
+  });
+});
+
+function finish(decision) {
+  if (!source) return;
+  source.close();
+  source = null;
+  liveRows = null;
+  $("#runBtn").disabled = false;
+  $("#runBtn").textContent = "Run again";
+  document.querySelectorAll(".pr-opt").forEach((b) => (b.disabled = false));
+  setLive(false, decision ? `Last result: ${decision}` : "Stopped");
+}
+</script>
+</body>
+</html>

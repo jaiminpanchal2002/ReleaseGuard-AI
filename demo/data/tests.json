@@ -1,0 +1,15 @@
+[
+  { "id": "smoke-auth", "file": "smoke-auth.test.js", "modules": ["auth"], "smoke": true, "critical": true },
+  { "id": "smoke-catalog", "file": "smoke-catalog.test.js", "modules": ["products"], "smoke": true, "critical": true },
+  { "id": "smoke-cart", "file": "smoke-cart.test.js", "modules": ["cart"], "smoke": true, "critical": true },
+  { "id": "smoke-checkout", "file": "smoke-checkout.test.js", "modules": ["checkout"], "smoke": true, "critical": true },
+  { "id": "checkout-coupon", "file": "checkout-coupon.test.js", "modules": ["checkout"], "smoke": false, "critical": false },
+  { "id": "checkout-total-never-negative", "file": "checkout-total-never-negative.test.js", "modules": ["checkout"], "smoke": false, "critical": false },
+  { "id": "refunds-never-exceed-charge", "file": "refunds-never-exceed-charge.test.js", "modules": ["refunds"], "smoke": false, "critical": true },
+  { "id": "payments-capture", "file": "payments-capture.test.js", "modules": ["payments"], "smoke": false, "critical": true },
+  { "id": "orders-persist", "file": "orders-persist.test.js", "modules": ["orders"], "smoke": false, "critical": false },
+  { "id": "inventory-reserve", "file": "inventory-reserve.test.js", "modules": ["inventory"], "smoke": false, "critical": false },
+  { "id": "products-search", "file": "products-search.test.js", "modules": ["products"], "smoke": false, "critical": false },
+  { "id": "cart-quantity-limit", "file": "cart-quantity-limit.test.js", "modules": ["cart"], "smoke": false, "critical": false },
+  { "id": "auth-session", "file": "auth-session.test.js", "modules": ["auth"], "smoke": false, "critical": false }
+]

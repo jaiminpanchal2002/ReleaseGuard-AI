@@ -1,0 +1,8 @@
+[
+  { "id": "pr-142", "number": 142, "title": "Allow quantity-based coupons at checkout",
+    "branch": "feature/qty-coupons", "author": "dev-a", "diff": "pr-142.diff",
+    "summary": "Adds per-item coupons. Looks small and harmless in review." },
+  { "id": "pr-143", "number": 143, "title": "Quantity-based coupons, capped at subtotal",
+    "branch": "feature/qty-coupons-v2", "author": "dev-a", "diff": "pr-143.diff",
+    "summary": "Same feature, with the discount capped and refunds based on the amount charged." }
+]

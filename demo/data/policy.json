@@ -1,0 +1,6 @@
+{
+  "weights": { "tests": 30, "change": 25, "history": 20, "coverage": 15, "performance": 10 },
+  "bands": { "review": 40, "noGo": 65 },
+  "retrieval": { "minScore": 0.35, "topK": 5 },
+  "execution": { "timeoutMs": 60000, "perTestTimeoutMs": 5000 }
+}
