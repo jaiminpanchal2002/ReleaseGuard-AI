@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { githubApp } from "@/lib/github/app";
 import { linkUserInstallations, upsertInstallationRepos, upsertUser } from "@/lib/db/queries";
@@ -28,25 +29,41 @@ async function listInstallationRepos(user: UserKit, installationId: number): Pro
 }
 
 export async function GET(req: Request) {
+  if (!process.env.GITHUB_APP_CLIENT_ID || !process.env.GITHUB_APP_ID || !process.env.APP_URL) {
+    return new Response("Sign-in is not configured", { status: 500 });
+  }
+  const appUrl = process.env.APP_URL;
   const url = new URL(req.url);
   const s = await getSession();
+  if (url.searchParams.get("error")) {
+    s.oauthState = undefined;
+    await s.save();
+    return NextResponse.redirect(new URL("/app?error=cancelled", appUrl), 302);
+  }
   const code = url.searchParams.get("code");
   if (!code || !s.oauthState || url.searchParams.get("state") !== s.oauthState) {
     return new Response("Sign-in failed: invalid state. Try again from /app.", { status: 400 });
   }
-  const { authentication } = await githubApp().oauth.createToken({ code });
-  // The user token is used only here, then discarded.
-  const user = await githubApp().oauth.getUserOctokit({ token: authentication.token });
-  const { data: me } = await user.request("GET /user");
-  const userId = await upsertUser({ id: Number(me.id), login: me.login, name: me.name, avatar_url: me.avatar_url });
-  const { data: inst } = await user.request("GET /user/installations", { per_page: 100 });
-  const mine = inst.installations.filter((i) => String(i.app_id) === process.env.GITHUB_APP_ID);
-  await linkUserInstallations(userId, mine.map((i) => ({ id: i.id, account: accountLogin(i.account as { login?: string; name?: string } | null) })));
-  for (const i of mine) {
-    const repos = await listInstallationRepos(user, i.id);
-    await upsertInstallationRepos(i.id, accountLogin(i.account as { login?: string; name?: string } | null), repos);
+  try {
+    const { authentication } = await githubApp().oauth.createToken({ code });
+    // The user token is used only here, then discarded.
+    const user = await githubApp().oauth.getUserOctokit({ token: authentication.token });
+    const { data: me } = await user.request("GET /user");
+    const userId = await upsertUser({ id: Number(me.id), login: me.login, name: me.name, avatar_url: me.avatar_url });
+    const { data: inst } = await user.request("GET /user/installations", { per_page: 100 });
+    const mine = inst.installations.filter((i) => String(i.app_id) === process.env.GITHUB_APP_ID);
+    await linkUserInstallations(userId, mine.map((i) => ({ id: i.id, account: accountLogin(i.account as { login?: string; name?: string } | null) })));
+    for (const i of mine) {
+      const repos = await listInstallationRepos(user, i.id);
+      await upsertInstallationRepos(i.id, accountLogin(i.account as { login?: string; name?: string } | null), repos);
+    }
+    s.userId = userId; s.login = me.login; s.avatarUrl = me.avatar_url; s.oauthState = undefined;
+    await s.save();
+    return NextResponse.redirect(new URL("/app/repos", appUrl), 302);
+  } catch (e) {
+    console.error("ReleaseGuard sign-in failed", e);
+    s.oauthState = undefined;
+    await s.save();
+    return NextResponse.redirect(new URL("/app?error=signin", appUrl), 302);
   }
-  s.userId = userId; s.login = me.login; s.avatarUrl = me.avatar_url; s.oauthState = undefined;
-  await s.save();
-  return Response.redirect(new URL("/app/repos", process.env.APP_URL), 302);
 }
