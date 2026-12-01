@@ -1,0 +1,30 @@
+import { describe, it, expect } from "vitest";
+import { reposForUser, transitionQuery, staleQuery } from "@/lib/db/queries";
+
+describe("user scoping", () => {
+  it("repo listing is filtered through user_installations", () => {
+    const { sql, params } = reposForUser(42).toSQL();
+    expect(sql).toContain('"user_installations"');
+    expect(sql).toContain('"user_installations"."user_id" = $1');
+    expect(params).toContain(42);
+  });
+});
+
+describe("store query shapes", () => {
+  it("transitionAnalysis is a single compare-and-set UPDATE ... RETURNING", () => {
+    const at = new Date("2026-01-01T00:00:00Z");
+    const { sql, params } = transitionQuery("abc", ["analysing", "testing"], { state: "decided", createdAt: at, decidedAt: at }).toSQL();
+    expect(sql.toLowerCase()).toContain("update");
+    expect(sql).toContain('"state" in (');
+    expect(sql.toLowerCase()).toContain("returning");
+    expect(sql).toContain('"created_at" =');
+    expect(sql).toContain('"decided_at" =');
+    expect(params).toEqual(expect.arrayContaining(["abc", "analysing", "testing", "decided"]));
+  });
+  it("listStale filters analysing/testing older than the cutoff", () => {
+    const { sql, params } = staleQuery(new Date("2026-01-01T00:00:00Z")).toSQL();
+    expect(sql).toContain('"state" in (');
+    expect(sql).toContain('"created_at" <');
+    expect(params).toEqual(expect.arrayContaining(["analysing", "testing"]));
+  });
+});
