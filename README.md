@@ -65,7 +65,7 @@ npm run test:primeshop  # PrimeShop regression suite on the baseline
 api/            Vercel functions (also used by the local server)
 demo/           Engine, PrimeShop app, tests, data, demo UI  (see demo/README.md)
 presentation/   Presentation page (index.html is the artifact source; ReleaseGuard-AI-Presentation.html is the standalone copy)
-server.js       Local server with the same routes as Vercel
+local-server.js Local-only server with the same routes as Vercel (named so Vercel does not treat it as the app entrypoint)
 vercel.json     Routes and function settings
 ```
 

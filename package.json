@@ -4,7 +4,7 @@
   "private": true,
   "description": "ReleaseGuard AI by Quality Mavericks: interactive presentation and working release-assurance demo",
   "scripts": {
-    "start": "node server.js",
+    "start": "node local-server.js",
     "test": "node --test demo/tests/engine/engine.test.js",
     "test:primeshop": "node --test demo/tests/primeshop/*.test.js"
   },
