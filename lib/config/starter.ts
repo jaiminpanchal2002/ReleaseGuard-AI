@@ -35,7 +35,7 @@ export function starterConfig(paths: string[]): string {
   const isPy = sources.some((p) => p.endsWith(".py"));
   const doc = {
     version: 1,
-    test_command: isPy ? "pytest {tests} --junitxml=junit.xml" : "npx jest {tests} --ci --reporters=default --reporters=jest-junit",
+    test_command: isPy ? "pytest {tests} --junitxml=junit.xml" : "JEST_JUNIT_ADD_FILE_ATTRIBUTE=true npx jest {tests} --ci --reporters=default --reporters=jest-junit",
     junit_path: "junit.xml",
     modules,
     tests: tests.map((file) => ({ file, modules: [ownerOf(file)], smoke: false, critical: false })),

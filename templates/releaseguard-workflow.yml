@@ -1,0 +1,44 @@
+# Added by ReleaseGuard. Runs only the tests ReleaseGuard selects for a pull request.
+name: ReleaseGuard
+run-name: releaseguard-${{ inputs.analysis_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      analysis_id: { description: "ReleaseGuard analysis id", required: true }
+      head_sha: { description: "Commit to test", required: true }
+      tests: { description: "Space-separated test files from .releaseguard.yml", required: true }
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.head_sha }}" }
+      - uses: actions/setup-node@v4
+        if: hashFiles('package.json') != ''
+        with: { node-version: 22 }
+      - if: hashFiles('package-lock.json') != ''
+        run: npm ci
+      - uses: actions/setup-python@v5
+        if: hashFiles('requirements.txt') != ''
+        with: { python-version: "3.12" }
+      - if: hashFiles('requirements.txt') != ''
+        run: pip install -r requirements.txt pytest
+      - name: Run selected tests
+        env: { RG_TESTS: "${{ inputs.tests }}" }
+        shell: bash
+        run: |
+          set +e
+          for t in $RG_TESTS; do
+            [[ "$t" =~ ^[A-Za-z0-9_./-]+$ ]] || { echo "Rejected test path: $t"; exit 2; }
+            [[ "$t" == -* || "$t" == *..* ]] && { echo "Rejected test path: $t"; exit 2; }
+          done
+          CMD=$(node -e "const y=require('fs').readFileSync('.releaseguard.yml','utf8');const m=y.match(/^test_command:\s*\"?(.+?)\"?\s*$/m);process.stdout.write(m?m[1]:'')")
+          [ -n "$CMD" ] || { echo "test_command missing in .releaseguard.yml"; exit 2; }
+          eval "${CMD//\{tests\}/$RG_TESTS}"
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: releaseguard-results, path: junit.xml, if-no-files-found: warn, retention-days: 7 }
