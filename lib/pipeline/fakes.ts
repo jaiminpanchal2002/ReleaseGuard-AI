@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { AnalysisRow, CheckOutput, GitHubPort, PrFile, PrInfo, RepoRef, StorePort } from "./ports";
+import type { AnalysisRow, AnalysisState, CheckOutput, GitHubPort, PrFile, PrInfo, RepoRef, StorePort } from "./ports";
 import type { Defect } from "@/lib/engine/types";
 
 export class FakeGitHub implements GitHubPort {
@@ -28,7 +28,8 @@ export class FakeStore implements StorePort {
   async insertAnalysis(row: Omit<AnalysisRow, "id" | "createdAt" | "decidedAt">) { const r = { ...row, id: randomUUID(), createdAt: new Date(), decidedAt: null }; this.rows.set(r.id, r); return r; }
   async updateAnalysis(id: string, patch: Partial<AnalysisRow>) { const r = { ...this.rows.get(id)!, ...patch }; this.rows.set(id, r); return r; }
   async supersedeOthers(repoId: number, prNumber: number, keepId: string) { for (const r of this.rows.values()) if (r.repoId === repoId && r.prNumber === prNumber && r.id !== keepId && (r.state === "analysing" || r.state === "testing")) r.state = "superseded"; }
-  async listTesting(olderThan: Date) { return [...this.rows.values()].filter((r) => r.state === "testing" && r.createdAt < olderThan); }
+  async listStale(olderThan: Date) { return [...this.rows.values()].filter((r) => (r.state === "testing" || r.state === "analysing") && r.createdAt < olderThan); }
+  async transitionAnalysis(id: string, from: AnalysisState[], patch: Partial<AnalysisRow>) { const cur = this.rows.get(id); if (!cur || !from.includes(cur.state)) return null; const r = { ...cur, ...patch }; this.rows.set(id, r); return r; }
   async verifiedDefects() { return this.defects.filter((d) => d.verified); }
   async repoById() { return this.repo; }
 }

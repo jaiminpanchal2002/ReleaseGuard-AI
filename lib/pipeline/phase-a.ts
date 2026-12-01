@@ -4,62 +4,85 @@ import { retrieve } from "@/lib/engine/bugdna";
 import { selectTests } from "@/lib/engine/testpilot";
 import { parseConfig } from "@/lib/config/schema";
 import { checkRunOutput } from "@/lib/github/checks";
+import { withRetry } from "./retry";
 import { CHECK_NAME, WORKFLOW_FILE, type AnalysisRow, type Deps, type PrFile, type RepoRef } from "./ports";
 
 export function diffFromFiles(files: PrFile[]): string {
   return files.filter((f) => f.patch).map((f) => `diff --git a/${f.filename} b/${f.filename}\n--- a/${f.filename}\n+++ b/${f.filename}\n${f.patch}\n`).join("");
 }
 
+/** Conditional: only an analysing/testing row can become incomplete. Never throws because of the check-run update. */
 export async function markIncomplete(deps: Deps, repo: RepoRef, row: AnalysisRow, error: string): Promise<AnalysisRow> {
-  const done = await deps.store.updateAnalysis(row.id, { state: "incomplete", decision: "INCOMPLETE", error, decidedAt: deps.now() });
+  const done = await deps.store.transitionAnalysis(row.id, ["analysing", "testing"], { state: "incomplete", decision: "INCOMPLETE", error, decidedAt: deps.now() });
+  if (!done) return (await deps.store.getAnalysis(row.id)) ?? row; // already decided or superseded: leave it and its check alone
   if (done.checkRunId) {
-    const out = checkRunOutput(done, deps.appUrl);
-    await deps.gh.updateCheckRun(repo, done.checkRunId, { ...out, status: "completed", detailsUrl: `${deps.appUrl}/app/analyses/${done.id}` });
+    try {
+      const out = checkRunOutput(done, deps.appUrl);
+      await withRetry(() => deps.gh.updateCheckRun(repo, done.checkRunId!, { ...out, status: "completed", detailsUrl: `${deps.appUrl}/app/analyses/${done.id}` }));
+    } catch (e) {
+      return await deps.store.updateAnalysis(done.id, { error: `${error}; check run update failed: ${(e as Error).message}` });
+    }
   }
   return done;
 }
 
 export async function startAnalysis(deps: Deps, { repo, prNumber, trigger }: { repo: RepoRef; prNumber: number; trigger: "webhook" | "manual" }): Promise<AnalysisRow> {
-  const pr = await deps.gh.getPr(repo, prNumber);
+  const pr = await withRetry(() => deps.gh.getPr(repo, prNumber));
   const existing = await deps.store.findAnalysis(repo.id, prNumber, pr.headSha);
-  if (existing && existing.state !== "superseded") return existing; // duplicate event for the same commit
+  if (existing && (existing.state === "analysing" || existing.state === "testing")) return existing; // duplicate event
+  if (existing && (existing.state === "decided" || existing.state === "incomplete") && trigger === "webhook") return existing;
 
-  let row = await deps.store.insertAnalysis({ repoId: repo.id, prNumber, headSha: pr.headSha, title: pr.title, trigger, state: "analysing", stages: {}, decision: null, risk: null, checkRunId: null, workflowRunId: null, error: null });
+  let row: AnalysisRow;
+  if (existing) {
+    // Manual re-run, or a commit returning after being superseded: reuse the row (unique key repo+pr+sha).
+    row = await deps.store.updateAnalysis(existing.id, { state: "analysing", title: pr.title, trigger, stages: {}, decision: null, risk: null, error: null, checkRunId: null, workflowRunId: null, decidedAt: null });
+  } else {
+    row = await deps.store.insertAnalysis({ repoId: repo.id, prNumber, headSha: pr.headSha, title: pr.title, trigger, state: "analysing", stages: {}, decision: null, risk: null, checkRunId: null, workflowRunId: null, error: null });
+  }
   await deps.store.supersedeOthers(repo.id, prNumber, row.id);
   const detailsUrl = `${deps.appUrl}/app/analyses/${row.id}`;
-  const checkRunId = await deps.gh.createCheckRun(repo, pr.headSha, { status: "in_progress", title: `${CHECK_NAME}: analysing`, summary: "Reading the change and selecting tests.", detailsUrl });
-  row = await deps.store.updateAnalysis(row.id, { checkRunId });
 
   try {
+    const checkRunId = await withRetry(() => deps.gh.createCheckRun(repo, pr.headSha, { status: "in_progress", title: `${CHECK_NAME}: analysing`, summary: "Reading the change and selecting tests.", detailsUrl }));
+    row = await deps.store.updateAnalysis(row.id, { checkRunId });
+
     // Config always comes from the default branch so a PR cannot change its own gate.
-    const configText = await deps.gh.getFileText(repo, ".releaseguard.yml", repo.defaultBranch);
+    const configText = await withRetry(() => deps.gh.getFileText(repo, ".releaseguard.yml", repo.defaultBranch));
     if (!configText) return await markIncomplete(deps, repo, row, `No .releaseguard.yml on ${repo.defaultBranch}. Open the setup page to add one.`);
     const parsed = parseConfig(configText);
     if (!parsed.ok) return await markIncomplete(deps, repo, row, `Invalid .releaseguard.yml: ${parsed.errors.join("; ")}`);
     const cfg = parsed.config;
-    if (!(await deps.gh.getFileText(repo, WORKFLOW_FILE, repo.defaultBranch))) return await markIncomplete(deps, repo, row, `could not start tests: ${WORKFLOW_FILE} is missing on ${repo.defaultBranch}.`);
+    if (!(await withRetry(() => deps.gh.getFileText(repo, WORKFLOW_FILE, repo.defaultBranch)))) return await markIncomplete(deps, repo, row, `could not start tests: ${WORKFLOW_FILE} is missing on ${repo.defaultBranch}.`);
 
-    const files = await deps.gh.getPrFiles(repo, prNumber);
+    const files = await withRetry(() => deps.gh.getPrFiles(repo, prNumber));
+    if (!files.length) return await markIncomplete(deps, repo, row, "The pull request has no changed files to analyse.");
     const diff = diffFromFiles(files);
-    if (!diff) return await markIncomplete(deps, repo, row, "The pull request has no text changes to analyse.");
+    const unpatched = files.filter((f) => !f.patch).map((f) => f.filename);
     const sources = new Map<string, string | null>();
-    for (const f of files.filter((x) => x.patch && x.status !== "added").slice(0, 30)) sources.set(f.filename, await deps.gh.getFileText(repo, f.filename, pr.baseRef));
-    const change = analyzeChange(diff, (p) => sources.get(p) ?? null);
-    const impact = impactOf(change.files.map((f) => f.path), cfg.moduleMap);
+    for (const f of files.filter((x) => x.patch && x.status !== "added").slice(0, 30)) sources.set(f.filename, await withRetry(() => deps.gh.getFileText(repo, f.filename, pr.baseRef)));
+    const change = diff ? analyzeChange(diff, (p) => sources.get(p) ?? null) : { parsed: [], files: [], functions: [], signals: [], tokens: [] }; // parseDiff rejects an empty diff
+    // Impact covers every changed file, including binary/oversized ones that have no patch.
+    const impact = impactOf(files.map((f) => f.filename), cfg.moduleMap);
     const { matches, unverifiedSkipped } = retrieve({ tokens: change.tokens, impact, defects: await deps.store.verifiedDefects(repo.id) });
     const selection = selectTests(impact, matches, cfg.tests);
     const selected = selection.filter((t) => t.selected);
-    const stages = { change: { files: change.files, functions: change.functions, signals: change.signals }, impact, bugdna: { matches, unverifiedSkipped }, selection, policy: cfg.policy, tokens: change.tokens };
+    const stages = { change: { files: change.files, functions: change.functions, signals: change.signals }, impact, bugdna: { matches, unverifiedSkipped }, selection, policy: cfg.policy, tokens: change.tokens, unpatched };
     row = await deps.store.updateAnalysis(row.id, { stages });
     if (!selected.length) return await markIncomplete(deps, repo, row, "No registered tests cover this change. Add tests for the impacted modules to .releaseguard.yml.");
 
+    // Move to testing before dispatching so a fast workflow run cannot arrive while still "analysing".
+    const testing = await deps.store.transitionAnalysis(row.id, ["analysing"], { state: "testing" });
+    if (!testing) return (await deps.store.getAnalysis(row.id)) ?? row; // superseded meanwhile: do not revive
+    row = testing;
     try {
-      await deps.gh.dispatchWorkflow(repo, pr.headRef, { analysis_id: row.id, head_sha: pr.headSha, tests: selected.map((t) => t.file).join(" ") });
+      await withRetry(() => deps.gh.dispatchWorkflow(repo, pr.headRef, { analysis_id: row.id, head_sha: pr.headSha, tests: selected.map((t) => t.file).join(" ") }));
     } catch (e) {
       return await markIncomplete(deps, repo, row, `could not start tests: ${(e as Error).message}`);
     }
-    await deps.gh.updateCheckRun(repo, checkRunId, { status: "in_progress", title: `${CHECK_NAME}: running ${selected.length} tests`, summary: selected.map((t) => `- \`${t.file}\` (${t.reasons.join(", ")})`).join("\n"), detailsUrl });
-    return await deps.store.updateAnalysis(row.id, { state: "testing" });
+    try {
+      await withRetry(() => deps.gh.updateCheckRun(repo, checkRunId, { status: "in_progress", title: `${CHECK_NAME}: running ${selected.length} tests`, summary: selected.map((t) => `- \`${t.file}\` (${t.reasons.join(", ")})`).join("\n"), detailsUrl }));
+    } catch { /* cosmetic progress update; tests are already running */ }
+    return (await deps.store.getAnalysis(row.id)) ?? row;
   } catch (e) {
     return await markIncomplete(deps, repo, row, `Analysis failed: ${(e as Error).message}`);
   }

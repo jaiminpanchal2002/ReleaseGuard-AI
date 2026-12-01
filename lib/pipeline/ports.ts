@@ -27,7 +27,10 @@ export interface StorePort {
   insertAnalysis(row: Omit<AnalysisRow, "id" | "createdAt" | "decidedAt">): Promise<AnalysisRow>;
   updateAnalysis(id: string, patch: Partial<AnalysisRow>): Promise<AnalysisRow>;
   supersedeOthers(repoId: number, prNumber: number, keepId: string): Promise<void>;
-  listTesting(olderThan: Date): Promise<AnalysisRow[]>;
+  /** Rows in analysing or testing created before olderThan. */
+  listStale(olderThan: Date): Promise<AnalysisRow[]>;
+  /** Atomic compare-and-set on state: applies patch only if current state is in `from`, else returns null. */
+  transitionAnalysis(id: string, from: AnalysisState[], patch: Partial<AnalysisRow>): Promise<AnalysisRow | null>;
   verifiedDefects(repoId: number): Promise<Defect[]>;
   repoById(repoId: number): Promise<RepoRef | null>;
 }

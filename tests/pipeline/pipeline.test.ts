@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { FakeGitHub, FakeStore } from "@/lib/pipeline/fakes";
-import { startAnalysis, diffFromFiles } from "@/lib/pipeline/phase-a";
+import { startAnalysis, diffFromFiles, markIncomplete } from "@/lib/pipeline/phase-a";
 import { finishAnalysis } from "@/lib/pipeline/phase-b";
 import { expireStaleAnalyses } from "@/lib/pipeline/timeouts";
 import { WORKFLOW_FILE } from "@/lib/pipeline/ports";
@@ -110,5 +110,93 @@ describe("timeouts", () => {
     await store.updateAnalysis(row.id, { createdAt: new Date(Date.now() - 31 * 60 * 1000) });
     expect(await expireStaleAnalyses(deps())).toBe(1);
     expect((await store.getAnalysis(row.id))!).toMatchObject({ state: "incomplete", decision: "INCOMPLETE" });
+  });
+});
+
+describe("hardening", () => {
+  const start = () => startAnalysis(deps(), { repo: store.repo, prNumber: 142, trigger: "webhook" });
+  const junitOk = `<testsuites><testcase name="a" file="/w/tests/smoke-checkout.test.js"/><testcase name="b" file="/w/tests/refunds-never-exceed-charge.test.js"/></testsuites>`;
+
+  it("retries a failing GitHub call once and then succeeds", async () => {
+    const orig = gh.getFileText.bind(gh); let n = 0;
+    gh.getFileText = async (...a: Parameters<typeof orig>) => { if (n++ === 0) throw new Error("502"); return orig(...a); };
+    expect((await start()).state).toBe("testing");
+  });
+  it("INCOMPLETE with the error recorded when GitHub keeps failing", async () => {
+    gh.getPrFiles = async () => { throw new Error("rate limited"); };
+    const row = await start();
+    expect([row.decision, row.error]).toEqual(["INCOMPLETE", "Analysis failed: rate limited"]);
+  });
+  it("INCOMPLETE if creating the check run fails, and markIncomplete survives a failing check update", async () => {
+    gh.createCheckRun = async () => { throw new Error("no checks permission"); };
+    const row = await start();
+    expect(row.decision).toBe("INCOMPLETE");
+    expect(row.error).toMatch(/no checks permission/);
+  });
+  it("records a failed check-run update on the row instead of throwing", async () => {
+    gh.updateCheckRun = async () => { throw new Error("boom"); };
+    gh.files.delete("main:.releaseguard.yml");
+    const row = await start();
+    expect(row.decision).toBe("INCOMPLETE");
+    expect(row.error).toMatch(/; check run update failed: boom$/);
+  });
+  it("Phase B failure becomes INCOMPLETE", async () => {
+    const row = await start();
+    gh.downloadArtifactFile = async () => { throw new Error("artifact gone"); };
+    const done = await finishAnalysis(deps(), { repo: store.repo, analysisId: row.id, workflowRunId: 1, conclusion: "success" });
+    expect([done!.decision, done!.error]).toEqual(["INCOMPLETE", "Deciding failed: artifact gone"]);
+  });
+  it("a superseded row is not revived by a late Phase A write", async () => {
+    const orig = gh.createCheckRun.bind(gh);
+    gh.createCheckRun = async (...a: Parameters<typeof orig>) => { for (const r of store.rows.values()) r.state = "superseded"; return orig(...a); };
+    const row = await start();
+    expect(row.state).toBe("superseded");
+    expect(gh.dispatched).toHaveLength(0);
+  });
+  it("a timeout sweep does not overwrite a decided row", async () => {
+    const row = await start();
+    gh.artifact = junitOk;
+    await finishAnalysis(deps(), { repo: store.repo, analysisId: row.id, workflowRunId: 5, conclusion: "success" });
+    const before = await store.getAnalysis(row.id);
+    const after = await markIncomplete(deps(), store.repo, { ...before!, state: "testing" }, "late");
+    expect(after.decision).toBe(before!.decision);
+    expect(after.state).toBe("decided");
+    expect(after.error).toBeNull();
+  });
+  it("expires rows stuck in analysing too", async () => {
+    const row = await store.insertAnalysis({ repoId: 1, prNumber: 1, headSha: "x", title: "t", trigger: "webhook", state: "analysing", stages: {}, decision: null, risk: null, checkRunId: null, workflowRunId: null, error: null });
+    await store.updateAnalysis(row.id, { createdAt: new Date(Date.now() - 31 * 60 * 1000) });
+    expect(await expireStaleAnalyses(deps())).toBe(1);
+    expect((await store.getAnalysis(row.id))!.state).toBe("incomplete");
+  });
+  it("manual re-run after INCOMPLETE reuses the same row and gets a new decision", async () => {
+    gh.files.delete("main:.releaseguard.yml");
+    const a = await start();
+    expect(a.decision).toBe("INCOMPLETE");
+    expect((await start()).id).toBe(a.id); // webhook does not re-run
+    gh.files.set("main:.releaseguard.yml", CONFIG);
+    const b = await startAnalysis(deps(), { repo: store.repo, prNumber: 142, trigger: "manual" });
+    expect(b.id).toBe(a.id);
+    expect([b.state, b.decision, b.error]).toEqual(["testing", null, null]);
+    expect(store.rows.size).toBe(1);
+  });
+  it("push A, push B, push A again reuses A's row", async () => {
+    const a = await start();
+    gh.pr = { ...gh.pr, headSha: "def5678" };
+    const b = await start();
+    expect(b.id).not.toBe(a.id);
+    gh.pr = { ...gh.pr, headSha: "abc1234" };
+    const a2 = await start();
+    expect(a2.id).toBe(a.id);
+    expect(a2.state).toBe("testing");
+    expect((await store.getAnalysis(b.id))!.state).toBe("superseded");
+    expect(store.rows.size).toBe(2);
+  });
+  it("a patchless file under a mapped module still dispatches that module's tests", async () => {
+    gh.prFiles = [{ filename: "refunds.js", status: "modified" }];
+    const row = await start();
+    expect([row.state, row.error]).toEqual(["testing", null]);
+    expect(gh.dispatched[0].inputs.tests).toContain("tests/refunds-never-exceed-charge.test.js");
+    expect((row.stages as { unpatched: string[] }).unpatched).toEqual(["refunds.js"]);
   });
 });
