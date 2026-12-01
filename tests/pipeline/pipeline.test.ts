@@ -140,7 +140,9 @@ describe("Phase B", () => {
   it("GO when every selected test passes", async () => {
     const row = await startAnalysis(deps(), { repo: store.repo, prNumber: 142, trigger: "webhook" });
     gh.artifact = junit(false);
-    expect((await finishAnalysis(deps(), { repo: store.repo, analysisId: row.id, workflowRunId: 77, conclusion: "success" }))!.decision).not.toBe("INCOMPLETE");
+    const done = await finishAnalysis(deps(), { repo: store.repo, analysisId: row.id, workflowRunId: 77, conclusion: "success" });
+    expect(done!.decision).toBe("GO");
+    expect(done!.risk!).toBeLessThan(40); // below the default review band
   });
   it("INCOMPLETE when the artifact is missing", async () => {
     const row = await startAnalysis(deps(), { repo: store.repo, prNumber: 142, trigger: "webhook" });
