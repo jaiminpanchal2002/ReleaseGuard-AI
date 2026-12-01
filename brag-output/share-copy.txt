@@ -1,0 +1,1 @@
+One risky coupon change, seven steps, one verdict: ReleaseGuard AI reads the diff, recalls the past refund bug it resembles, runs the right PrimeShop tests and blocks the release with evidence. Ship the fix and it says GO. Built by Quality Mavericks.

@@ -1,3 +1,8 @@
 node_modules
 .vercel
 .claude
+brag-output/work/
+brag-output/brag.mp4
+video/renders/
+video/.hyperframes/
+video/node_modules/

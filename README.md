@@ -9,7 +9,7 @@ This project holds two things on one site:
 | `/` | Interactive presentation (arrow keys or space to move, **F** fullscreen, **O** overview) |
 | `/demo` | Working demo: analyses a PrimeShop pull request, runs real regression tests and returns GO / NO_GO |
 
-The presentation shows a **Live demo ↗** button whenever the demo API is running next to it.
+The presentation shows a **Live demo ↗** button whenever the demo API is running next to it. Slide 14 plays a narrated walkthrough video (`presentation/media/releaseguard-walkthrough.mp4`).
 
 ## Run locally
 
@@ -64,10 +64,24 @@ npm run test:primeshop  # PrimeShop regression suite on the baseline
 ```
 api/            Vercel functions (also used by the local server)
 demo/           Engine, PrimeShop app, tests, data, demo UI  (see demo/README.md)
+video/          HyperFrames project for the walkthrough video (node build.cjs, then npm run check / npm run render)
 presentation/   Presentation page (index.html is the artifact source; ReleaseGuard-AI-Presentation.html is the standalone copy)
 local-server.js Local-only server with the same routes as Vercel (named so Vercel does not treat it as the app entrypoint)
 vercel.json     Routes and function settings
 ```
+
+## Walkthrough video
+
+Built with [HyperFrames](https://github.com/heygen-com/hyperframes) in `video/`. `build.cjs` generates `index.html` from the narration timeline in `video/data/`; the soundtrack (Windows offline voice + synthesized pad) is `video/assets/soundtrack.wav`. To rebuild:
+
+```powershell
+cd video
+node build.cjs
+npm run check
+npx hyperframes@0.10.4 render -o renders/releaseguard-walkthrough.mp4 --crf 26
+```
+
+Then copy the render to `presentation/media/`.
 
 ## Known limitations
 
