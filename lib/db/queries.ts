@@ -50,12 +50,16 @@ const userRepoFilter = (userId: number) =>
   inArray(repos.installationId, db.select({ id: userInstallations.installationId }).from(userInstallations).where(eq(userInstallations.userId, userId)));
 export const reposForUser = (userId: number) =>
   db.select(repoSelect).from(repos).innerJoin(installations, eq(repos.installationId, installations.id)).where(userRepoFilter(userId)).orderBy(repos.fullName);
+export const repoForUserQuery = (userId: number, repoId: number) =>
+  db.select(repoSelect).from(repos).innerJoin(installations, eq(repos.installationId, installations.id)).where(and(eq(repos.id, repoId), userRepoFilter(userId)));
 export async function repoForUser(userId: number, repoId: number) {
-  const [r] = await db.select(repoSelect).from(repos).innerJoin(installations, eq(repos.installationId, installations.id)).where(and(eq(repos.id, repoId), userRepoFilter(userId)));
+  const [r] = await repoForUserQuery(userId, repoId);
   return r ? toRepoRef(r) : null;
 }
+export const analysisForUserQuery = (userId: number, analysisId: string) =>
+  db.select().from(analyses).where(and(eq(analyses.id, analysisId), inArray(analyses.repoId, db.select({ id: repos.id }).from(repos).where(userRepoFilter(userId)))));
 export async function analysisForUser(userId: number, analysisId: string) {
-  const [a] = await db.select().from(analyses).where(and(eq(analyses.id, analysisId), inArray(analyses.repoId, db.select({ id: repos.id }).from(repos).where(userRepoFilter(userId)))));
+  const [a] = await analysisForUserQuery(userId, analysisId);
   return a ? toRow(a) : null;
 }
 export const analysesForRepo = (repoId: number) => db.select().from(analyses).where(eq(analyses.repoId, repoId)).orderBy(desc(analyses.createdAt)).limit(50);
@@ -95,6 +99,7 @@ export const dbStore: StorePort = {
   },
   async updateAnalysis(id, patch) {
     const [a] = await db.update(analyses).set(toPatch(patch)).where(eq(analyses.id, id)).returning();
+    if (!a) throw new Error(`Analysis ${id} not found`);
     return toRow(a);
   },
   async supersedeOthers(repoId, prNumber, keepId) {

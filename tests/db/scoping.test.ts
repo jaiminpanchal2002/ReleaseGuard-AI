@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { reposForUser, transitionQuery, staleQuery } from "@/lib/db/queries";
+import { reposForUser, repoForUserQuery, analysisForUserQuery,transitionQuery, staleQuery } from "@/lib/db/queries";
 
 describe("user scoping", () => {
   it("repo listing is filtered through user_installations", () => {
@@ -7,6 +7,21 @@ describe("user scoping", () => {
     expect(sql).toContain('"user_installations"');
     expect(sql).toContain('"user_installations"."user_id" = $1');
     expect(params).toContain(42);
+  });
+});
+
+describe("user scoping of single-record reads", () => {
+  it("repoForUser filters through user_installations", () => {
+    const { sql, params } = repoForUserQuery(42, 7).toSQL();
+    expect(sql).toMatch(/"user_installations"\."user_id" = \$\d+/);
+    expect(params).toContain(42);
+    expect(params).toContain(7);
+  });
+  it("analysisForUser filters through user_installations", () => {
+    const { sql, params } = analysisForUserQuery(42, "an-id").toSQL();
+    expect(sql).toMatch(/"user_installations"\."user_id" = \$\d+/);
+    expect(params).toContain(42);
+    expect(params).toContain("an-id");
   });
 });
 
