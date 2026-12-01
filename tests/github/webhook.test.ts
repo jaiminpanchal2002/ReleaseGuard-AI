@@ -56,10 +56,18 @@ describe("handleWebhook", () => {
     expect(e.onPullRequest).not.toHaveBeenCalled();
     expect(e.onWorkflowRun).not.toHaveBeenCalled();
   });
-  it("extracts the analysis id from a ReleaseGuard run", async () => {
+  const rgRun = (event: string) => JSON.stringify({ action: "completed", repository: { full_name: "acme/shop" }, workflow_run: { id: 55, name: "ReleaseGuard", display_title: "releaseguard-3f1c2d4e-0000-4000-8000-000000000000", path: ".github/workflows/releaseguard.yml", conclusion: "failure", event, head_branch: "main", created_at: "2026-12-01T10:00:00Z" } });
+  it("extracts the analysis id, head branch and creation time from a ReleaseGuard run", async () => {
     const e = env();
-    const run = JSON.stringify({ action: "completed", repository: { full_name: "acme/shop" }, workflow_run: { id: 55, name: "ReleaseGuard", display_title: "releaseguard-3f1c2d4e-0000-4000-8000-000000000000", path: ".github/workflows/releaseguard.yml", conclusion: "failure" } });
+    const run = rgRun("workflow_dispatch");
     await handleWebhook({ event: "workflow_run", deliveryId: "4", signature: sign(run), body: run }, e);
-    expect(e.onWorkflowRun).toHaveBeenCalledWith({ fullName: "acme/shop", analysisId: "3f1c2d4e-0000-4000-8000-000000000000", workflowRunId: 55, conclusion: "failure" });
+    expect(e.onWorkflowRun).toHaveBeenCalledWith({ fullName: "acme/shop", analysisId: "3f1c2d4e-0000-4000-8000-000000000000", workflowRunId: 55, conclusion: "failure", headBranch: "main", runCreatedAt: new Date("2026-12-01T10:00:00Z") });
+  });
+  it("ignores a run of the same workflow file triggered by a pull_request event", async () => {
+    const e = env();
+    const run = rgRun("pull_request");
+    const res = await handleWebhook({ event: "workflow_run", deliveryId: "5", signature: sign(run), body: run }, e);
+    expect(res.status).toBe(200);
+    expect(e.onWorkflowRun).not.toHaveBeenCalled();
   });
 });

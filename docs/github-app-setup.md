@@ -28,7 +28,7 @@ Then locally: `vercel env pull .env` and `npm run db:migrate` (drizzle-kit reads
 | GITHUB_APP_PRIVATE_KEY | contents of the `.pem` file |
 | GITHUB_WEBHOOK_SECRET | the webhook secret |
 | SESSION_SECRET | 32+ random characters |
-| CRON_SECRET | random string |
+| CRON_SECRET | random string (Vercel sends it to the timeout cron; `vercel.json` runs it daily, which Hobby allows; on Pro you can change the schedule to `*/10 * * * *`) |
 | APP_URL | `https://release-guard-ai.vercel.app` |
 
 Redeploy after saving.

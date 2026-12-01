@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "crons": [{ "path": "/api/cron/timeouts", "schedule": "*/10 * * * *" }]
+  "crons": [{ "path": "/api/cron/timeouts", "schedule": "0 3 * * *" }]
 }

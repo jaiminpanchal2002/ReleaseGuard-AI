@@ -6,7 +6,7 @@ export interface WebhookEnv {
   recordDelivery(id: string, event: string): Promise<boolean>;
   forgetDelivery(id: string): Promise<unknown>;
   onPullRequest(e: { fullName: string; prNumber: number; baseRef: string; fromFork: boolean }): Promise<void>;
-  onWorkflowRun(e: { fullName: string; analysisId: string; workflowRunId: number; conclusion: string | null }): Promise<void>;
+  onWorkflowRun(e: { fullName: string; analysisId: string; workflowRunId: number; conclusion: string | null; headBranch: string | null; runCreatedAt?: Date }): Promise<void>;
   onInstallation(e: { action: string; payload: Record<string, unknown> }): Promise<void>;
 }
 
@@ -21,9 +21,16 @@ export async function handleWebhook(input: { event: string; deliveryId: string; 
       // Compare names, not head.repo.fork (a repo that is itself a fork has fork=true on same-repo PRs). A missing head repo (deleted fork) counts as a fork.
       const fromFork = p.pull_request.head?.repo?.full_name !== p.repository.full_name;
       await env.onPullRequest({ fullName: p.repository.full_name, prNumber: p.number, baseRef: p.pull_request.base.ref, fromFork });
-    } else if (input.event === "workflow_run" && p.action === "completed" && p.workflow_run.path === WORKFLOW_FILE) {
-      const m = RUN_NAME.exec(p.workflow_run.display_title ?? p.workflow_run.name ?? "");
-      if (m) await env.onWorkflowRun({ fullName: p.repository.full_name, analysisId: m[1], workflowRunId: p.workflow_run.id, conclusion: p.workflow_run.conclusion });
+    } else if (input.event === "workflow_run" && p.action === "completed" && p.workflow_run.path === WORKFLOW_FILE && p.workflow_run.event === "workflow_dispatch") {
+      // Only runs ReleaseGuard dispatched: a pull_request-triggered run of the same file (PR code) is ignored.
+      const wr = p.workflow_run;
+      const m = RUN_NAME.exec(wr.display_title ?? wr.name ?? "");
+      if (m) {
+        await env.onWorkflowRun({
+          fullName: p.repository.full_name, analysisId: m[1], workflowRunId: wr.id, conclusion: wr.conclusion,
+          headBranch: wr.head_branch ?? null, runCreatedAt: wr.created_at ? new Date(wr.created_at) : undefined,
+        });
+      }
     } else if (input.event === "installation" || input.event === "installation_repositories") {
       await env.onInstallation({ action: p.action, payload: p });
     }

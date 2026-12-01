@@ -34,7 +34,7 @@ Open http://localhost:4000 for the presentation and http://localhost:4000/demo f
 
 ## Deploy to Vercel
 
-This is a Next.js app. Vercel detects the framework and runs `npm run build`; no extra settings are needed. `vercel.json` only holds the cron schedule.
+This is a Next.js app. Vercel detects the framework and runs `npm run build`; no extra settings are needed. `vercel.json` only holds the cron schedule for the timeout sweep. It runs daily (`0 3 * * *`) because Vercel Hobby only allows daily crons; every verified webhook delivery also runs the sweep. On Vercel Pro you can set it to `*/10 * * * *`.
 
 ```powershell
 npm i -g vercel
@@ -96,5 +96,7 @@ Real product (v1):
 - The ReleaseGuard workflow runs from the default branch and reads `.releaseguard.yml` from it.
 - PRs with 3000+ changed files end INCOMPLETE.
 - Jest repos need `JEST_JUNIT_ADD_FILE_ATTRIBUTE=true` (the generated starter sets it).
+- Verdicts protect against honest mistakes, not a malicious PR author: the tests run the PR's own code, which can change its own tests or their output. Only `workflow_dispatch` runs of the ReleaseGuard workflow on the default branch are accepted.
+- On Vercel Hobby the timeout cron runs once a day; stale analyses are also expired whenever a webhook arrives.
 - Pull requests from forks are not tested automatically; they end INCOMPLETE until a maintainer pastes the PR link in ReleaseGuard to start the analysis.
 - Dashboard access is per repository: you see the repos GitHub lists for you at sign-in. After installing the app on more repos, or gaining access to one, sign out and in again.

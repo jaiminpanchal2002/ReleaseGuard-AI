@@ -7,9 +7,15 @@ import { withRetry } from "./retry";
 import { ARTIFACT, type AnalysisRow, type Deps, type RepoRef } from "./ports";
 import type { ChangeResult, ImpactResult, Match, Policy, SelectedTest } from "@/lib/engine/types";
 
-export async function finishAnalysis(deps: Deps, { repo, analysisId, workflowRunId }: { repo: RepoRef; analysisId: string; workflowRunId: number; conclusion: string | null }): Promise<AnalysisRow | null> {
+/**
+ * headBranch: the run's head_branch; ReleaseGuard always dispatches on the default branch, so any other branch is not ours.
+ * runCreatedAt: a run created before the analysis (re)started belongs to an earlier attempt and is ignored.
+ */
+export async function finishAnalysis(deps: Deps, { repo, analysisId, workflowRunId, headBranch, runCreatedAt }: { repo: RepoRef; analysisId: string; workflowRunId: number; conclusion: string | null; headBranch?: string | null; runCreatedAt?: Date }): Promise<AnalysisRow | null> {
+  if (headBranch !== undefined && headBranch !== repo.defaultBranch) return null;
   let row = await deps.store.getAnalysis(analysisId);
   if (!row || row.repoId !== repo.id || row.state !== "testing") return null; // superseded, finished or not ours
+  if (runCreatedAt && runCreatedAt.getTime() < row.createdAt.getTime()) return null; // stale run from before a re-run
   try {
     row = await deps.store.updateAnalysis(row.id, { workflowRunId });
     const s = row.stages as { change: ChangeResult; impact: ImpactResult; bugdna: { matches: Match[] }; selection: SelectedTest[]; policy: Policy };

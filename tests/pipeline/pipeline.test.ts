@@ -119,6 +119,22 @@ describe("Phase B", () => {
     const row = await startAnalysis(deps(), { repo: store.repo, prNumber: 142, trigger: "webhook" });
     expect((await finishAnalysis(deps(), { repo: store.repo, analysisId: row.id, workflowRunId: 77, conclusion: "failure" }))!.decision).toBe("INCOMPLETE");
   });
+  it("ignores a run whose head branch is not the default branch", async () => {
+    const row = await startAnalysis(deps(), { repo: store.repo, prNumber: 142, trigger: "webhook" });
+    gh.artifact = junit(false);
+    expect(await finishAnalysis(deps(), { repo: store.repo, analysisId: row.id, workflowRunId: 77, conclusion: "success", headBranch: "feature" })).toBeNull();
+    expect((await store.getAnalysis(row.id))!.state).toBe("testing");
+    expect((await finishAnalysis(deps(), { repo: store.repo, analysisId: row.id, workflowRunId: 78, conclusion: "success", headBranch: "main" }))!.state).toBe("decided");
+  });
+  it("ignores a run created before the analysis (re)started", async () => {
+    const row = await startAnalysis(deps(), { repo: store.repo, prNumber: 142, trigger: "webhook" });
+    gh.artifact = junit(true);
+    const stale = new Date(row.createdAt.getTime() - 60_000);
+    expect(await finishAnalysis(deps(), { repo: store.repo, analysisId: row.id, workflowRunId: 70, conclusion: "failure", runCreatedAt: stale })).toBeNull();
+    expect((await store.getAnalysis(row.id))!.state).toBe("testing");
+    const fresh = new Date(row.createdAt.getTime() + 5_000);
+    expect((await finishAnalysis(deps(), { repo: store.repo, analysisId: row.id, workflowRunId: 71, conclusion: "failure", runCreatedAt: fresh }))!.decision).toBe("NO_GO");
+  });
   it("ignores runs for superseded analyses", async () => {
     const row = await startAnalysis(deps(), { repo: store.repo, prNumber: 142, trigger: "webhook" });
     await store.updateAnalysis(row.id, { state: "superseded" });

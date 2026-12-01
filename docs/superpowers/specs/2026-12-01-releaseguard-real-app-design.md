@@ -49,14 +49,14 @@ Two short, webhook-driven phases; no long-running server or queue.
 8. State becomes `testing`.
 
 **Phase B — decide** (trigger: `workflow_run` completed webhook for the ReleaseGuard workflow)
-1. Match the run to the analysis via `analysis_id` in the run name and the head SHA.
+1. Match the run to the analysis via `analysis_id` in the run name and the head SHA. Accept only `workflow_dispatch` runs whose head branch is the default branch and that were created after the analysis (re)started.
 2. Download the `releaseguard-results` artifact; parse JUnit XML.
 3. Map test cases to registered tests by file path; compute outcomes.
 4. RiskIQ + ReleaseGate (existing policy rules); persist; complete the check run:
    - GO → `success`, REVIEW → `neutral`, NO_GO → `failure`, INCOMPLETE → `action_required`
    - summary Markdown with reasons, evidence table, risk breakdown, link to the analysis page.
 
-**Timeout job**: Vercel cron every 10 minutes marks analyses in `testing` for more than 30 minutes as INCOMPLETE ("no test results received") and completes their check runs.
+**Timeout job**: Vercel cron (daily on Hobby, every 10 minutes on Pro) plus a sweep after every verified webhook delivery marks analyses in `testing` for more than 30 minutes as INCOMPLETE ("no test results received") and completes their check runs.
 
 ## 5. Components
 

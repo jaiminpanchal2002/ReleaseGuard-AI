@@ -4,6 +4,7 @@ import { githubPort } from "@/lib/github/client";
 import { dbStore, forgetDelivery, recordDelivery, removeInstallation, removeRepos, repoByFullName, upsertInstallationRepos } from "@/lib/db/queries";
 import { startAnalysis } from "@/lib/pipeline/phase-a";
 import { finishAnalysis } from "@/lib/pipeline/phase-b";
+import { expireStaleAnalyses } from "@/lib/pipeline/timeouts";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -27,6 +28,7 @@ export async function POST(req: Request) {
       },
       async onWorkflowRun(e) {
         const repo = await repoByFullName(e.fullName);
+        // finishAnalysis ignores runs whose head_branch is not the default branch (ReleaseGuard only dispatches there).
         if (repo) after(() => finishAnalysis(deps(), { repo, ...e }).then(() => undefined).catch(logFailure));
       },
       async onInstallation({ action, payload }) {
@@ -40,5 +42,7 @@ export async function POST(req: Request) {
       },
     },
   );
+  // The Hobby cron only runs daily, so every verified delivery also sweeps stale analyses.
+  if (res.status !== 401) after(() => expireStaleAnalyses(deps()).then(() => undefined).catch((e) => console.error("ReleaseGuard timeout sweep failed", e)));
   return new Response(res.body, { status: res.status });
 }
