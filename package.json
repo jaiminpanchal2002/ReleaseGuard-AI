@@ -7,6 +7,5 @@
     "start": "node local-server.js",
     "test": "node --test demo/tests/engine/engine.test.js",
     "test:primeshop": "node --test demo/tests/primeshop/*.test.js"
-  },
-  "engines": { "node": "22.x" }
+  }
 }

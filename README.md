@@ -1,6 +1,6 @@
 # ReleaseGuard AI: Know What Breaks Before You Release
 
-Team **Quality Mavericks**: Jaimin, Alok, Prit.
+Team **Quality Mavericks**: Jaimin, Alok, Prit, Vrunda.
 
 This project holds two things on one site:
 
