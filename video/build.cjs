@@ -20,7 +20,7 @@ const LIT = { checkout: [0, 1.4], payments: [1, 3.0], orders: [1, 3.4], inventor
 const EDGES = [["products", "cart"], ["cart", "checkout"], ["auth", "checkout"], ["checkout", "payments"], ["checkout", "orders"], ["checkout", "inventory"], ["payments", "refunds"], ["orders", "refunds"]];
 const TESTS = [["smoke-auth", 1], ["smoke-catalog", 1], ["smoke-cart", 1], ["smoke-checkout", 1], ["checkout-coupon", 1], ["checkout-total-never-negative", 1], ["refunds-never-exceed-charge", 1], ["payments-capture", 1], ["orders-persist", 1], ["inventory-reserve", 1], ["products-search", 0], ["cart-quantity-limit", 0], ["auth-session", 0]];
 const RUNS = [["checkout-coupon", "flat coupon takes its value off", 1], ["checkout-total-never-negative", "coupon larger than subtotal", 0], ["checkout-total-never-negative", "per-item coupon is capped", 0], ["inventory-reserve", "checkout decrements stock", 1], ["orders-persist", "order can be read back", 1], ["payments-capture", "captured amount matches total", 1], ["payments-capture", "declined card is not charged", 1], ["refunds-never-exceed-charge", "full refund never exceeds charge", 0], ["refunds-never-exceed-charge", "refund above refundable rejected", 1], ["smoke-auth", "registered user can log in", 1], ["smoke-auth", "wrong password is rejected", 1], ["smoke-cart", "adding items updates subtotal", 1], ["smoke-catalog", "catalog lists priced products", 1], ["smoke-checkout", "checkout charges the subtotal", 1]];
-const BARS = [["Test failures", 30, 30, "#DC2626"], ["Code change", 25, 25, "#D97706"], ["Past defects", 11, 20, "#D97706"], ["Coverage gaps", 0, 15, "#4285E8"], ["Performance", 0, 10, "#16A34A"]];
+const BARS = [["Test failures", 30, 30, "#DC2626"], ["Code change", 25, 25, "#D97706"], ["Past defects", 12, 20, "#D97706"], ["Coverage gaps", 0, 15, "#4285E8"], ["Performance", 0, 10, "#16A34A"]];
 const node = (m, cls = "") => { const [x, y] = POS[m]; return `<g class="${cls}"${cls ? ` id="lit-${m}"` : ""}><rect x="${x - 62}" y="${y - 22}" width="124" height="44" rx="11"/><text x="${x}" y="${y}">${m[0].toUpperCase() + m.slice(1)}</text></g>`; };
 const edge = (a, b, hot) => `<line${hot ? ` class="hot" id="hot-${a}-${b}"` : ""} x1="${POS[a][0]}" y1="${POS[a][1]}" x2="${POS[b][0]}" y2="${POS[b][1]}"/>`;
 const hotEdges = EDGES.filter(([a, b]) => LIT[a] && LIT[b]);
@@ -76,9 +76,9 @@ const SCENES = [
     <div class="eyebrow" data-in="0.1">Step 3 · BugDNA</div>
     <h2 data-in="0.2">Has this happened before?</h2>
     <div class="matches">
-      <div class="match" data-in="2.6" id="m207"><div><div class="id">BUG-207 · verified</div><h4>Negative order total when coupons were stacked</h4></div><div class="s" style="color:var(--warn-ink)">0.63</div><div class="m">${tag("danger", "high")}${tag("", "checkout")}guarded by checkout-total-never-negative</div></div>
-      <div class="match" data-in="3.2"><div><div class="id">BUG-279 · verified</div><h4>Order total off by one cent with percentage coupon</h4></div><div class="s" style="color:var(--warn-ink)">0.57</div><div class="m">${tag("warn", "medium")}${tag("", "checkout")}guarded by checkout-coupon</div></div>
-      <div class="match" data-in="3.8" id="m311"><div><div class="id">BUG-311 · verified</div><h4>Refund exceeded the charged amount after a coupon was applied</h4></div><div class="s" style="color:var(--danger-ink)">0.39</div><div class="m">${tag("danger", "critical")}${tag("", "refunds")}guarded by refunds-never-exceed-charge</div></div>
+      <div class="match" data-in="2.6" id="m207"><div><div class="id">BUG-207 · verified</div><h4>Negative order total when coupons were stacked</h4></div><div class="s" style="color:var(--warn-ink)">0.68</div><div class="m">${tag("danger", "high")}${tag("", "checkout")}guarded by checkout-total-never-negative</div></div>
+      <div class="match" data-in="3.2" id="m311"><div><div class="id">BUG-311 · verified</div><h4>Refund exceeded the charged amount after a coupon was applied</h4></div><div class="s" style="color:var(--danger-ink)">0.54</div><div class="m">${tag("danger", "critical")}${tag("", "refunds")}guarded by refunds-never-exceed-charge</div></div>
+      <div class="match" data-in="3.8"><div><div class="id">BUG-279 · verified</div><h4>Order total off by one cent with percentage coupon</h4></div><div class="s" style="color:var(--warn-ink)">0.53</div><div class="m">${tag("warn", "medium")}${tag("", "checkout")}guarded by checkout-coupon</div></div>
     </div>
   </div>`,
   `<div class="wrap">
@@ -163,8 +163,8 @@ js.push(`tl.to("#m207",${JSON.stringify({ ...UNFOCUS, duration: 0.3 })},${at(STA
 js.push(`tl.to("#m311",${JSON.stringify({ ...FOCUS, duration: 0.3 })},${at(START[4] + 9.2)});`);
 // counters + bars + ring
 js.push(`tl.fromTo("#selCount",{"--n":0},{"--n":10,duration:3.2,ease:"power2.out"},${at(START[5] + 1.0)});`);
-js.push(`tl.fromTo("#riskNum",{"--n":0},{"--n":66,duration:2.2,ease:"power3.out"},${at(START[7] + 1.0)});`);
-js.push(`tl.fromTo("#ringFg",{strokeDashoffset:879.6},{strokeDashoffset:${r2(879.6 * 0.34)},duration:2.2,ease:"power3.out"},${at(START[7] + 1.0)});`);
+js.push(`tl.fromTo("#riskNum",{"--n":0},{"--n":67,duration:2.2,ease:"power3.out"},${at(START[7] + 1.0)});`);
+js.push(`tl.fromTo("#ringFg",{strokeDashoffset:879.6},{strokeDashoffset:${r2(879.6 * 0.33)},duration:2.2,ease:"power3.out"},${at(START[7] + 1.0)});`);
 BARS.forEach(([, p, w], i) => js.push(`tl.fromTo("#bar${i}",{width:"0%"},{width:"${r2((p / w) * 100)}%",duration:0.9,ease:"power3.out"},${at(START[7] + 1.8 + i * 0.35)});`));
 // stamps
 js.push(`tl.fromTo("#nogo",{opacity:0,scale:1.6,rotation:-6},{opacity:1,scale:1,rotation:0,duration:0.35,ease:"power2.out"},${at(START[8] + 3.9)});`);

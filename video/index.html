@@ -112,7 +112,7 @@ h2{font-size:64px;font-weight:800;margin-top:14px;letter-spacing:-.035em;line-he
 </style>
 </head>
 <body>
-<div id="root" data-composition-id="main" data-start="0" data-duration="101.2" data-width="1920" data-height="1080">
+<div id="root" data-composition-id="main" data-start="0" data-duration="101.24" data-width="1920" data-height="1080">
   <div class="glow"></div>
   <div class="top"><svg width="40" height="40" viewBox="0 0 32 32"><path d="M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7L16 2Z" fill="#172D4E" stroke="#4285E8" stroke-width="2"/><path d="m10.5 16 3.8 3.8 7.4-7.6" fill="none" stroke="#8DB6F5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg> ReleaseGuard AI
     <div class="steps"><div class="lbls"><span id="lbl1">ChangeIQ</span><span id="lbl2">ImpactGraph</span><span id="lbl3">BugDNA</span><span id="lbl4">TestPilot</span><span id="lbl5">Execution</span><span id="lbl6">RiskIQ</span><span id="lbl7">ReleaseGate</span></div><i id="dot1"></i><i id="dot2"></i><i id="dot3"></i><i id="dot4"></i><i id="dot5"></i><i id="dot6"></i><i id="dot7"></i></div>
@@ -176,9 +176,9 @@ h2{font-size:64px;font-weight:800;margin-top:14px;letter-spacing:-.035em;line-he
     <div class="eyebrow" data-in="0.1">Step 3 · BugDNA</div>
     <h2 data-in="0.2">Has this happened before?</h2>
     <div class="matches">
-      <div class="match" data-in="2.6" id="m207"><div><div class="id">BUG-207 · verified</div><h4>Negative order total when coupons were stacked</h4></div><div class="s" style="color:var(--warn-ink)">0.63</div><div class="m"><span class="tag danger">high</span><span class="tag ">checkout</span>guarded by checkout-total-never-negative</div></div>
-      <div class="match" data-in="3.2"><div><div class="id">BUG-279 · verified</div><h4>Order total off by one cent with percentage coupon</h4></div><div class="s" style="color:var(--warn-ink)">0.57</div><div class="m"><span class="tag warn">medium</span><span class="tag ">checkout</span>guarded by checkout-coupon</div></div>
-      <div class="match" data-in="3.8" id="m311"><div><div class="id">BUG-311 · verified</div><h4>Refund exceeded the charged amount after a coupon was applied</h4></div><div class="s" style="color:var(--danger-ink)">0.39</div><div class="m"><span class="tag danger">critical</span><span class="tag ">refunds</span>guarded by refunds-never-exceed-charge</div></div>
+      <div class="match" data-in="2.6" id="m207"><div><div class="id">BUG-207 · verified</div><h4>Negative order total when coupons were stacked</h4></div><div class="s" style="color:var(--warn-ink)">0.68</div><div class="m"><span class="tag danger">high</span><span class="tag ">checkout</span>guarded by checkout-total-never-negative</div></div>
+      <div class="match" data-in="3.2" id="m311"><div><div class="id">BUG-311 · verified</div><h4>Refund exceeded the charged amount after a coupon was applied</h4></div><div class="s" style="color:var(--danger-ink)">0.54</div><div class="m"><span class="tag danger">critical</span><span class="tag ">refunds</span>guarded by refunds-never-exceed-charge</div></div>
+      <div class="match" data-in="3.8"><div><div class="id">BUG-279 · verified</div><h4>Order total off by one cent with percentage coupon</h4></div><div class="s" style="color:var(--warn-ink)">0.53</div><div class="m"><span class="tag warn">medium</span><span class="tag ">checkout</span>guarded by checkout-coupon</div></div>
     </div>
   </div>
   </section>
@@ -204,7 +204,7 @@ h2{font-size:64px;font-weight:800;margin-top:14px;letter-spacing:-.035em;line-he
     </div>
   </div>
   </section>
-  <section id="sc7" class="scene clip" data-start="64.01" data-duration="7.69" data-track-index="1">
+  <section id="sc7" class="scene clip" data-start="64.01" data-duration="7.73" data-track-index="1">
   <div class="wrap">
     <div class="eyebrow" data-in="0.1">Step 6 · RiskIQ</div>
     <h2 data-in="0.2">How risky is this release?</h2>
@@ -213,11 +213,11 @@ h2{font-size:64px;font-weight:800;margin-top:14px;letter-spacing:-.035em;line-he
         <svg class="ring" viewBox="0 0 330 330"><circle cx="165" cy="165" r="140" stroke="#1A3155"/><circle id="ringFg" cx="165" cy="165" r="140" stroke="#DC2626" stroke-linecap="round" stroke-dasharray="879.6" stroke-dashoffset="879.6" transform="rotate(-90 165 165)"/></svg>
         <div class="ringlabel"><span class="count" id="riskNum"></span><small>RISK / 100</small></div>
       </div>
-      <div class="bars"><div class="bar" data-in="1.6"><span>Test failures</span><div class="t"><i id="bar0" style="background:#DC2626"></i></div><span class="v">30/30</span></div><div class="bar" data-in="1.95"><span>Code change</span><div class="t"><i id="bar1" style="background:#D97706"></i></div><span class="v">25/25</span></div><div class="bar" data-in="2.3"><span>Past defects</span><div class="t"><i id="bar2" style="background:#D97706"></i></div><span class="v">11/20</span></div><div class="bar" data-in="2.65"><span>Coverage gaps</span><div class="t"><i id="bar3" style="background:#4285E8"></i></div><span class="v">0/15</span></div><div class="bar" data-in="3"><span>Performance</span><div class="t"><i id="bar4" style="background:#16A34A"></i></div><span class="v">0/10</span></div></div>
+      <div class="bars"><div class="bar" data-in="1.6"><span>Test failures</span><div class="t"><i id="bar0" style="background:#DC2626"></i></div><span class="v">30/30</span></div><div class="bar" data-in="1.95"><span>Code change</span><div class="t"><i id="bar1" style="background:#D97706"></i></div><span class="v">25/25</span></div><div class="bar" data-in="2.3"><span>Past defects</span><div class="t"><i id="bar2" style="background:#D97706"></i></div><span class="v">12/20</span></div><div class="bar" data-in="2.65"><span>Coverage gaps</span><div class="t"><i id="bar3" style="background:#4285E8"></i></div><span class="v">0/15</span></div><div class="bar" data-in="3"><span>Performance</span><div class="t"><i id="bar4" style="background:#16A34A"></i></div><span class="v">0/10</span></div></div>
     </div>
   </div>
   </section>
-  <section id="sc8" class="scene clip" data-start="71.7" data-duration="11.42" data-track-index="1">
+  <section id="sc8" class="scene clip" data-start="71.74" data-duration="11.41" data-track-index="1">
   <div class="wrap center">
     <div class="eyebrow" data-in="0.1">Step 7 · ReleaseGate</div>
     <div style="margin-top:30px"><div class="stamp no" id="nogo">NO_GO</div></div>
@@ -228,14 +228,14 @@ h2{font-size:64px;font-weight:800;margin-top:14px;letter-spacing:-.035em;line-he
     </div>
   </div>
   </section>
-  <section id="sc9" class="scene clip" data-start="83.12" data-duration="5.66" data-track-index="1">
+  <section id="sc9" class="scene clip" data-start="83.15" data-duration="5.67" data-track-index="1">
   <div class="wrap center">
     <div class="eyebrow" data-in="0.1">PR #143 · discount capped, refunds use the amount charged</div>
     <div class="checks"><i data-in="0.8">✓</i><i data-in="0.92">✓</i><i data-in="1.04">✓</i><i data-in="1.16">✓</i><i data-in="1.28">✓</i><i data-in="1.4">✓</i><i data-in="1.52">✓</i><i data-in="1.64">✓</i><i data-in="1.76">✓</i><i data-in="1.88">✓</i><i data-in="2">✓</i><i data-in="2.12">✓</i><i data-in="2.24">✓</i><i data-in="2.36">✓</i></div>
     <div style="margin-top:40px"><div class="stamp yes" id="go">GO</div></div>
   </div>
   </section>
-  <section id="sc10" class="scene clip" data-start="88.78" data-duration="12.42" data-track-index="1">
+  <section id="sc10" class="scene clip" data-start="88.82" data-duration="12.42" data-track-index="1">
   <div class="wrap center">
     <div class="brandbig" data-in="0.1" style="font-size:110px"><div>Release<span>Guard</span> AI</div></div>
     <div class="tagline" data-in="0.8" style="font-size:54px">Know what breaks <em>before</em> you release.</div>
@@ -250,11 +250,11 @@ h2{font-size:64px;font-weight:800;margin-top:14px;letter-spacing:-.035em;line-he
   <div id="cap4" class="capclip clip" data-start="33.68" data-duration="12.29" data-track-index="2"><div class="caption">Step three. BugDNA remembers past mistakes. It finds two verified defects with the same shape. A negative order total, and a refund bigger than the charge.</div></div>
   <div id="cap5" class="capclip clip" data-start="46.37" data-duration="7.19" data-track-index="2"><div class="caption">Step four. TestPilot selects ten of thirteen registered tests, and gives a reason for every one.</div></div>
   <div id="cap6" class="capclip clip" data-start="53.96" data-duration="9.9" data-track-index="2"><div class="caption">Step five. The tests really run. Two fail. A customer would get ninety dollars back, on a thirty six dollar charge.</div></div>
-  <div id="cap7" class="capclip clip" data-start="64.26" data-duration="7.3" data-track-index="2"><div class="caption">Step six. RiskIQ scores the release at sixty six out of a hundred, with every point explained.</div></div>
-  <div id="cap8" class="capclip clip" data-start="71.95" data-duration="10.41" data-track-index="2"><div class="caption">Step seven. A critical test failed, so ReleaseGate blocks the release. No go. The policy wins, whatever the score.</div></div>
-  <div id="cap9" class="capclip clip" data-start="83.37" data-duration="5.27" data-track-index="2"><div class="caption">Fix the code, run it again, and every test passes. Go.</div></div>
-  <div id="cap10" class="capclip clip" data-start="89.03" data-duration="10.27" data-track-index="2"><div class="caption">ReleaseGuard AI. Know what breaks, before you release. Built by Quality Mavericks. Jaimin, Alok, Prit, and Vrunda.</div></div>
-  <audio id="soundtrack" src="assets/soundtrack.wav" data-start="0" data-duration="101.2" data-track-index="3"></audio>
+  <div id="cap7" class="capclip clip" data-start="64.26" data-duration="7.33" data-track-index="2"><div class="caption">Step six. RiskIQ scores the release at sixty seven out of a hundred, with every point explained.</div></div>
+  <div id="cap8" class="capclip clip" data-start="71.99" data-duration="10.41" data-track-index="2"><div class="caption">Step seven. A critical test failed, so ReleaseGate blocks the release. No go. The policy wins, whatever the score.</div></div>
+  <div id="cap9" class="capclip clip" data-start="83.4" data-duration="5.27" data-track-index="2"><div class="caption">Fix the code, run it again, and every test passes. Go.</div></div>
+  <div id="cap10" class="capclip clip" data-start="89.07" data-duration="10.27" data-track-index="2"><div class="caption">ReleaseGuard AI. Know what breaks, before you release. Built by Quality Mavericks. Jaimin, Alok, Prit, and Vrunda.</div></div>
+  <audio id="soundtrack" src="assets/soundtrack.wav" data-start="0" data-duration="101.24" data-track-index="3"></audio>
 </div>
 <script>
 const tl = gsap.timeline({ paused: true });
@@ -280,18 +280,18 @@ tl.fromTo("#sc6 .wrap",{opacity:0,y:18},{opacity:1,y:0,duration:0.5,ease:"power3
 tl.to("#sc6 .wrap",{opacity:0,duration:0.35,ease:"power1.in"},63.61);
 document.querySelectorAll("#sc6 [data-in]").forEach(el=>tl.fromTo(el,{opacity:0,y:22},{opacity:1,y:0,duration:0.55,ease:"power3.out"},53.71+Number(el.dataset.in)));
 tl.fromTo("#sc7 .wrap",{opacity:0,y:18},{opacity:1,y:0,duration:0.5,ease:"power3.out"},64.01);
-tl.to("#sc7 .wrap",{opacity:0,duration:0.35,ease:"power1.in"},71.3);
+tl.to("#sc7 .wrap",{opacity:0,duration:0.35,ease:"power1.in"},71.34);
 document.querySelectorAll("#sc7 [data-in]").forEach(el=>tl.fromTo(el,{opacity:0,y:22},{opacity:1,y:0,duration:0.55,ease:"power3.out"},64.01+Number(el.dataset.in)));
-tl.fromTo("#sc8 .wrap",{opacity:0,y:18},{opacity:1,y:0,duration:0.5,ease:"power3.out"},71.7);
-tl.to("#sc8 .wrap",{opacity:0,duration:0.35,ease:"power1.in"},82.72);
-document.querySelectorAll("#sc8 [data-in]").forEach(el=>tl.fromTo(el,{opacity:0,y:22},{opacity:1,y:0,duration:0.55,ease:"power3.out"},71.7+Number(el.dataset.in)));
-tl.fromTo("#sc9 .wrap",{opacity:0,y:18},{opacity:1,y:0,duration:0.5,ease:"power3.out"},83.12);
-tl.to("#sc9 .wrap",{opacity:0,duration:0.35,ease:"power1.in"},88.38);
-document.querySelectorAll("#sc9 [data-in]").forEach(el=>tl.fromTo(el,{opacity:0,y:22},{opacity:1,y:0,duration:0.55,ease:"power3.out"},83.12+Number(el.dataset.in)));
-tl.fromTo("#sc10 .wrap",{opacity:0,y:18},{opacity:1,y:0,duration:0.5,ease:"power3.out"},88.78);
-tl.to("#sc10 .wrap",{opacity:0,duration:0.35,ease:"power1.in"},100.8);
-document.querySelectorAll("#sc10 [data-in]").forEach(el=>tl.fromTo(el,{opacity:0,y:22},{opacity:1,y:0,duration:0.55,ease:"power3.out"},88.78+Number(el.dataset.in)));
-tl.fromTo(".glow",{x:-90,y:-30,scale:1},{x:90,y:30,scale:1.1,duration:101.2,ease:"none"},0);
+tl.fromTo("#sc8 .wrap",{opacity:0,y:18},{opacity:1,y:0,duration:0.5,ease:"power3.out"},71.74);
+tl.to("#sc8 .wrap",{opacity:0,duration:0.35,ease:"power1.in"},82.75);
+document.querySelectorAll("#sc8 [data-in]").forEach(el=>tl.fromTo(el,{opacity:0,y:22},{opacity:1,y:0,duration:0.55,ease:"power3.out"},71.74+Number(el.dataset.in)));
+tl.fromTo("#sc9 .wrap",{opacity:0,y:18},{opacity:1,y:0,duration:0.5,ease:"power3.out"},83.15);
+tl.to("#sc9 .wrap",{opacity:0,duration:0.35,ease:"power1.in"},88.42);
+document.querySelectorAll("#sc9 [data-in]").forEach(el=>tl.fromTo(el,{opacity:0,y:22},{opacity:1,y:0,duration:0.55,ease:"power3.out"},83.15+Number(el.dataset.in)));
+tl.fromTo("#sc10 .wrap",{opacity:0,y:18},{opacity:1,y:0,duration:0.5,ease:"power3.out"},88.82);
+tl.to("#sc10 .wrap",{opacity:0,duration:0.35,ease:"power1.in"},100.84);
+document.querySelectorAll("#sc10 [data-in]").forEach(el=>tl.fromTo(el,{opacity:0,y:22},{opacity:1,y:0,duration:0.55,ease:"power3.out"},88.82+Number(el.dataset.in)));
+tl.fromTo(".glow",{x:-90,y:-30,scale:1},{x:90,y:30,scale:1.1,duration:101.24,ease:"none"},0);
 tl.set("#ch0",{opacity:1},2.55);
 tl.set("#ch1",{opacity:1},2.65);
 tl.set("#ch2",{opacity:1},2.75);
@@ -326,15 +326,15 @@ tl.to("#m207",{"borderColor":"#DC2626","boxShadow":"0 0 0 3px rgba(220,38,38,0.3
 tl.to("#m207",{"borderColor":"#1A3155","boxShadow":"0 0 0 0px rgba(220,38,38,0)","duration":0.3},42.63);
 tl.to("#m311",{"borderColor":"#DC2626","boxShadow":"0 0 0 3px rgba(220,38,38,0.35)","duration":0.3},42.63);
 tl.fromTo("#selCount",{"--n":0},{"--n":10,duration:3.2,ease:"power2.out"},47.12);
-tl.fromTo("#riskNum",{"--n":0},{"--n":66,duration:2.2,ease:"power3.out"},65.01);
-tl.fromTo("#ringFg",{strokeDashoffset:879.6},{strokeDashoffset:299.06,duration:2.2,ease:"power3.out"},65.01);
+tl.fromTo("#riskNum",{"--n":0},{"--n":67,duration:2.2,ease:"power3.out"},65.01);
+tl.fromTo("#ringFg",{strokeDashoffset:879.6},{strokeDashoffset:290.27,duration:2.2,ease:"power3.out"},65.01);
 tl.fromTo("#bar0",{width:"0%"},{width:"100%",duration:0.9,ease:"power3.out"},65.81);
 tl.fromTo("#bar1",{width:"0%"},{width:"100%",duration:0.9,ease:"power3.out"},66.16);
-tl.fromTo("#bar2",{width:"0%"},{width:"55%",duration:0.9,ease:"power3.out"},66.51);
+tl.fromTo("#bar2",{width:"0%"},{width:"60%",duration:0.9,ease:"power3.out"},66.51);
 tl.fromTo("#bar3",{width:"0%"},{width:"0%",duration:0.9,ease:"power3.out"},66.86);
 tl.fromTo("#bar4",{width:"0%"},{width:"0%",duration:0.9,ease:"power3.out"},67.21);
-tl.fromTo("#nogo",{opacity:0,scale:1.6,rotation:-6},{opacity:1,scale:1,rotation:0,duration:0.35,ease:"power2.out"},75.6);
-tl.fromTo("#go",{opacity:0,scale:1.6,rotation:-6},{opacity:1,scale:1,rotation:0,duration:0.35,ease:"power2.out"},86.42);
+tl.fromTo("#nogo",{opacity:0,scale:1.6,rotation:-6},{opacity:1,scale:1,rotation:0,duration:0.35,ease:"power2.out"},75.64);
+tl.fromTo("#go",{opacity:0,scale:1.6,rotation:-6},{opacity:1,scale:1,rotation:0,duration:0.35,ease:"power2.out"},86.45);
 tl.to("#dot1",{backgroundColor:"#4285E8",duration:0.3},14.16);
 tl.to("#dot1",{backgroundColor:"#2F5C9C",duration:0.3},24.15);
 tl.to("#lbl1",{opacity:1,duration:0.3},14.16);
@@ -356,13 +356,13 @@ tl.to("#dot5",{backgroundColor:"#2F5C9C",duration:0.3},64.01);
 tl.to("#lbl5",{opacity:1,duration:0.3},53.71);
 tl.to("#lbl5",{opacity:0,duration:0.2},63.81);
 tl.to("#dot6",{backgroundColor:"#4285E8",duration:0.3},64.01);
-tl.to("#dot6",{backgroundColor:"#2F5C9C",duration:0.3},71.7);
+tl.to("#dot6",{backgroundColor:"#2F5C9C",duration:0.3},71.74);
 tl.to("#lbl6",{opacity:1,duration:0.3},64.01);
-tl.to("#lbl6",{opacity:0,duration:0.2},71.5);
-tl.to("#dot7",{backgroundColor:"#4285E8",duration:0.3},71.7);
-tl.to("#dot7",{backgroundColor:"#2F5C9C",duration:0.3},83.12);
-tl.to("#lbl7",{opacity:1,duration:0.3},71.7);
-tl.to("#lbl7",{opacity:0,duration:0.2},82.92);
+tl.to("#lbl6",{opacity:0,duration:0.2},71.54);
+tl.to("#dot7",{backgroundColor:"#4285E8",duration:0.3},71.74);
+tl.to("#dot7",{backgroundColor:"#2F5C9C",duration:0.3},83.15);
+tl.to("#lbl7",{opacity:1,duration:0.3},71.74);
+tl.to("#lbl7",{opacity:0,duration:0.2},82.95);
 window.__timelines["main"] = tl;
 tl.seek(0);
 </script>

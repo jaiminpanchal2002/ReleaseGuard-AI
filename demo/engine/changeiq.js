@@ -72,7 +72,7 @@ function analyzeChange(diffText, baselineDir) {
         if (l.op !== " ") {
           const fn = enclosingFunction(src, oldLine);
           if (fn) functions.add(fn);
-          tokens.push(...words(l.text));
+          if (!l.text.trim().startsWith("//")) tokens.push(...words(l.text)); // comments describe intent, not behaviour
           if (l.op === "+") { add.push(l.text); added++; } else { rem.push(l.text); removed++; }
         }
         if (l.op !== "+") oldLine++;
@@ -106,7 +106,8 @@ function analyzeChange(diffText, baselineDir) {
     }
   }
 
-  for (const s of signals) tokens.push(...s.keywords);
+  // High-severity signals describe the riskiest part of the change, so they weigh double in the defect search.
+  for (const s of signals) tokens.push(...s.keywords, ...(s.severity === "high" ? s.keywords : []));
   return { parsed, files, functions: [...functions], signals, tokens };
 }
 

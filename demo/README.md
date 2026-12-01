@@ -12,10 +12,10 @@ From the project root (`D:\ReleaseGuard AI`), run `npm start` and open http://lo
 2. Walk the audience through the cards as they appear:
    - **ChangeIQ** shows the diff and flags that the `Math.min` cap was removed and that `refundable` changed.
    - **ImpactGraph** shows that Checkout feeds Payments, Orders, Inventory and Refunds.
-   - **BugDNA** recalls BUG-207 (negative totals) and BUG-311 (refund larger than the charge).
+   - **BugDNA** recalls BUG-207 (negative totals, 0.68) and BUG-311 (refund larger than the charge, 0.54).
    - **TestPilot** selects 10 of the 13 registered tests and gives the reason for each.
    - **Execution** streams real results. `refunds-never-exceed-charge` fails: *refund 90.00 exceeds captured charge 36.00*.
-   - **RiskIQ** scores 66 out of 100. **ReleaseGate** returns **NO_GO** because a critical test failed.
+   - **RiskIQ** scores 67 out of 100. **ReleaseGate** returns **NO_GO** because a critical test failed.
 3. Select **PR #143**, the corrected version, and run it. All tests pass and the result is **GO**.
 4. Click **Download report** to show the evidence trail.
 
@@ -31,7 +31,7 @@ scenarios/pr-14x.diff ─► ChangeIQ ─► ImpactGraph ─► BugDNA ─► Te
 | `engine/index.js` | `runRelease(scenarioId, { onStage })`, the single entry point |
 | `engine/changeiq.js` | Unified diff parser, changed functions and risk signals |
 | `engine/impact.js` | Downstream module traversal |
-| `engine/bugdna.js` | Hybrid retrieval over verified defects (TF-IDF plus module proximity) |
+| `engine/bugdna.js` | Hybrid retrieval over verified defects (TF-IDF, module proximity and severity) |
 | `engine/testpilot.js` | Deterministic test selection (smoke, module and defect maps) |
 | `engine/execute.js` | Applies the diff to a copy of the baseline and runs registered tests only |
 | `engine/decide.js` | Weighted risk score and gate policy |
@@ -60,7 +60,7 @@ npm run test:primeshop  # PrimeShop regression suite against the baseline
 
 ## Known limitations
 
-- BugDNA uses local TF-IDF instead of an LLM, embeddings and pgvector. The interface is the same, so the scorer can be swapped later.
+- BugDNA uses local TF-IDF (plus module proximity and severity) instead of an LLM, embeddings and pgvector. The interface is the same, so the scorer can be swapped later.
 - Function detection is line-based, not a real AST.
 - The two pull requests are bundled diffs, not live GitHub pull requests or webhooks.
 - PerfWatch is not connected, so performance risk is always 0. The UI says so.

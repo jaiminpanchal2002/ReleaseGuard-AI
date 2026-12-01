@@ -39,6 +39,16 @@ test("ImpactGraph follows consumers transitively", () => {
   assert.ok(!i.modules.some((m) => m.module === "cart"));
 });
 
+test("BugDNA ranks the critical refund defect above the cosmetic rounding one", () => {
+  const { retrieve } = require("../../engine/bugdna");
+  const c = analyzeChange(diff142, BASELINE);
+  const { matches } = retrieve({ tokens: c.tokens, impact: impactOf(["checkout/pricing.js"], modules), defects: require("../../data/defects.json"), ...policy.retrieval });
+  const rank = (id) => matches.findIndex((m) => m.id === id);
+  assert.equal(matches[0].id, "BUG-207");
+  assert.ok(rank("BUG-311") < rank("BUG-279"));
+  assert.ok(matches.find((m) => m.id === "BUG-311").used);
+});
+
 test("TestPilot always selects smoke tests, even with no impact", () => {
   const sel = selectTests({ modules: [] }, [], require("../../data/tests.json"));
   assert.ok(sel.filter((t) => t.smoke).every((t) => t.selected));

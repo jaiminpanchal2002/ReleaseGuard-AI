@@ -6,7 +6,7 @@
   "Step three. BugDNA remembers past mistakes. It finds two verified defects with the same shape. A negative order total, and a refund bigger than the charge.",
   "Step four. TestPilot selects ten of thirteen registered tests, and gives a reason for every one.",
   "Step five. The tests really run. Two fail. A customer would get ninety dollars back, on a thirty six dollar charge.",
-  "Step six. RiskIQ scores the release at sixty six out of a hundred, with every point explained.",
+  "Step six. RiskIQ scores the release at sixty seven out of a hundred, with every point explained.",
   "Step seven. A critical test failed, so ReleaseGate blocks the release. No go. The policy wins, whatever the score.",
   "Fix the code, run it again, and every test passes. Go.",
   "ReleaseGuard AI. Know what breaks, before you release. Built by Quality Mavericks. Jaimin, Alok, Prit, and Vrunda."

@@ -9,7 +9,9 @@ This project holds two things on one site:
 | `/` | Interactive presentation (arrow keys or space to move, **F** fullscreen, **O** overview) |
 | `/demo` | Working demo: analyses a PrimeShop pull request, runs real regression tests and returns GO / NO_GO |
 
-The presentation shows a **Live demo ↗** button whenever the demo API is running next to it. Slide 14 plays a narrated walkthrough video (`presentation/media/releaseguard-walkthrough.mp4`).
+A PDF copy of the slides is in `presentation/ReleaseGuard-AI-Presentation.pdf`.
+
+The presentation shows a **Live demo ↗** button whenever the demo API is running next to it. Slide 15 plays a narrated walkthrough video (`presentation/media/releaseguard-walkthrough.mp4`).
 
 ## Run locally
 
@@ -72,7 +74,7 @@ vercel.json     Routes and function settings
 
 ## Walkthrough video
 
-Built with [HyperFrames](https://github.com/heygen-com/hyperframes) in `video/`. `build.cjs` generates `index.html` from the narration timeline in `video/data/`; the soundtrack (Windows offline voice + synthesized pad) is `video/assets/soundtrack.wav`. To rebuild:
+Built with [HyperFrames](https://github.com/heygen-com/hyperframes) in `video/`. `build.cjs` generates `index.html` from the narration timeline in `video/data/`; the soundtrack (Windows offline voice + synthesized pad) is `video/assets/soundtrack.wav`, built by `node audio.cjs <voice-dir>`. To rebuild:
 
 ```powershell
 cd video

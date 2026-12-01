@@ -69,7 +69,7 @@ h3{font-size:19px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
 p{margin:0}
 .grid{display:grid;gap:16px}
 .panel{background:var(--surface);border:1px solid var(--line-soft);border-radius:14px;padding:20px;min-width:0}
-.panel p{color:var(--muted);font-size:15px;margin-top:6px}
+.panel p{color:var(--muted);font-size:17px;line-height:1.45;margin-top:6px}
 .tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;letter-spacing:.04em;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .tag.go{color:var(--go-ink);border-color:rgba(22,163,74,.5);background:rgba(22,163,74,.12)}
 .tag.warn{color:var(--warn-ink);border-color:rgba(217,119,6,.5);background:rgba(217,119,6,.12)}
@@ -114,14 +114,14 @@ p{margin:0}
 .q5 .n{font-family:var(--mono);font-size:12px;color:var(--dim)}
 .q5 h3{font-size:clamp(18px,1.7vw,22px);margin-top:8px}
 .q5 .mod{margin-top:12px}
-.q5 p{color:var(--muted);font-size:14px;margin-top:10px}
+.q5 p{color:var(--muted);font-size:16px;margin-top:10px}
 
 /* ---------- 4 principle ---------- */
 .principle{font-size:clamp(28px,4vw,52px);font-weight:700;letter-spacing:-.035em;line-height:1.08;max-width:22ch;margin-top:14px}
 .principle s{color:var(--dim);text-decoration-thickness:3px;text-decoration-color:var(--danger)}
 .split{grid-template-columns:1fr 1fr;margin-top:40px}
 .split ul{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
-.split li{display:flex;gap:10px;color:var(--muted);font-size:15px}
+.split li{display:flex;gap:10px;color:var(--muted);font-size:17px}
 .split li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;margin-top:9px;background:currentColor}
 .split .ai li::before{background:var(--accent)}
 .split .rules li::before{background:var(--go-ink)}
@@ -132,7 +132,8 @@ p{margin:0}
 .mod-btn{position:relative;text-align:left;background:var(--surface);border:1px solid var(--line-soft);border-radius:12px;padding:14px 12px;min-width:0;transition:border-color .2s,background .2s,transform .2s}
 .mod-btn:hover{border-color:var(--line)}
 .mod-btn[aria-selected="true"]{border-color:var(--accent);background:var(--surface-2)}
-.mod-btn .n{font-family:var(--mono);font-size:11px;color:var(--dim)}
+.mod-btn .n{font-family:var(--mono);font-size:11px;color:var(--dim);display:flex;align-items:center;gap:6px}
+.st{display:inline-block;width:8px;height:8px;border-radius:50%}.st-yes{background:var(--go-ink)}.st-part{background:var(--warn-ink)}.st-no{background:var(--dim)}
 .mod-btn strong{display:block;font-size:15px;margin-top:6px;letter-spacing:-.01em}
 .mod-btn small{display:block;color:var(--muted);font-size:12px;margin-top:2px;line-height:1.3}
 .mod-btn:not(:last-child)::after{content:"";position:absolute;right:-8px;top:50%;width:8px;height:1px;background:var(--line)}
@@ -140,7 +141,7 @@ p{margin:0}
 .mod-detail h3{font-size:clamp(24px,2.6vw,34px);letter-spacing:-.025em}
 .mod-detail .q{color:var(--accent-ink);font-weight:500;margin-top:8px}
 .mod-detail ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.mod-detail li{background:var(--bg);border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--muted)}
+.mod-detail li{background:var(--bg);border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px;font-size:16px;color:var(--muted)}
 
 /* ---------- 6 walkthrough ---------- */
 .demo{display:grid;grid-template-columns:260px 1fr;gap:20px;margin-top:24px;align-items:start}
@@ -239,6 +240,15 @@ p{margin:0}
 .reason b{color:var(--text);font-weight:600;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
 .healthy{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px;color:var(--muted)}
 
+/* ---------- results + ask ---------- */
+.stats{grid-template-columns:repeat(3,1fr);margin-top:28px}
+.stat .sv{font-size:clamp(34px,3.6vw,52px);font-weight:800;letter-spacing:-.03em;line-height:1;margin-bottom:10px}
+.stat .sv span{font-size:.5em;color:var(--dim);font-weight:700}
+.foot{margin-top:16px;font-size:15px;color:var(--dim)}
+.asks{grid-template-columns:repeat(4,1fr);margin-top:28px}
+@media (max-width:1080px){.stats{grid-template-columns:repeat(2,1fr)}.asks{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:760px){.stats,.asks{grid-template-columns:1fr}}
+
 /* ---------- video ---------- */
 .vid-wrap{margin-top:22px;display:flex;justify-content:center}
 .vid{display:block;width:min(1180px,100%,calc((100vh - 300px) * 16 / 9));max-width:100%;aspect-ratio:16/9;border-radius:16px;border:1px solid var(--line);background:#000}
@@ -263,8 +273,8 @@ p{margin:0}
 .weight .track i{display:block;height:100%;background:var(--accent);border-radius:6px}
 .weight strong{font-weight:600}
 .weight span{font-family:var(--mono);color:var(--muted);font-size:14px}
-.weight p{grid-column:1/-1;color:var(--muted);font-size:14px}
-.formula{font-family:var(--mono);font-size:14px;background:var(--surface);border:1px solid var(--line-soft);border-radius:12px;padding:18px;line-height:1.9;color:var(--muted);overflow-x:auto}
+.weight p{grid-column:1/-1;color:var(--muted);font-size:16px}
+.formula{font-family:var(--mono);font-size:15.5px;background:var(--surface);border:1px solid var(--line-soft);border-radius:12px;padding:18px;line-height:1.9;color:var(--muted);overflow-x:auto}
 .formula b{color:var(--accent-ink);font-weight:500}
 .bands{display:flex;margin-top:14px;border-radius:8px;overflow:hidden;font-size:12px;font-weight:700;text-align:center}
 .bands div{padding:8px 4px}
@@ -275,7 +285,7 @@ p{margin:0}
 .layer .k{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink);font-weight:600}
 .layer h3{margin-top:6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.chips span{font-family:var(--mono);font-size:12px;padding:4px 8px;border-radius:6px;background:var(--bg);border:1px solid var(--line-soft);color:var(--muted)}
+.chips span{font-family:var(--mono);font-size:13.5px;padding:4px 8px;border-radius:6px;background:var(--bg);border:1px solid var(--line-soft);color:var(--muted)}
 .layer.wide{grid-column:span 3;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;background:none;border:none;padding:0}
 .layer.wide > div{background:var(--surface);border:1px solid var(--line-soft);border-radius:14px;padding:16px}
 .layer.iso{border-style:dashed;border-color:rgba(22,163,74,.5)}
@@ -301,9 +311,17 @@ p{margin:0}
 .phase{padding:0 14px 0 0;position:relative}
 .phase .line{height:4px;border-radius:4px;background:var(--line);margin-bottom:16px}
 .phase.now .line{background:var(--accent)}
+.phase.done .line{background:var(--go)}
+.phase.done .k{color:var(--go-ink)} .phase.now .k{color:var(--accent-ink)}
+.phase li.next{color:var(--dim)}
+.legend-inline{display:inline-flex;gap:8px;align-items:center;font-size:14px;color:var(--dim);margin-left:10px}
+.proto-note{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);font-size:16px;color:var(--dim)}
+.proto-strip{margin-top:18px;display:flex;gap:14px;align-items:center;padding:14px 18px;border:1px dashed rgba(22,163,74,.45);border-radius:12px;font-size:16px;color:var(--muted)}
+.proto-strip .tag{flex:none}
+@media (max-width:760px){.proto-strip{flex-direction:column;align-items:flex-start}}
 .phase .k{font-family:var(--mono);font-size:12px;color:var(--dim)}
 .phase h3{margin-top:6px}
-.phase ul{margin:10px 0 0;padding-left:16px;color:var(--muted);font-size:14px;display:grid;gap:4px}
+.phase ul{margin:10px 0 0;padding-left:16px;color:var(--muted);font-size:16px;display:grid;gap:4px}
 
 /* ---------- 13 value ---------- */
 .value{grid-template-columns:repeat(4,1fr);margin-top:32px}
@@ -388,10 +406,10 @@ p{margin:0}
     </div>
     <div class="gate" aria-label="Example release gate readout">
       <div style="display:flex;align-items:center;gap:10px;color:var(--muted);margin-bottom:8px"><span class="pulse-dot"></span> release gate · primeshop</div>
-      <div class="gate-row"><span>change analysed</span><b>3 functions</b></div>
-      <div class="gate-row"><span>modules impacted</span><b>4</b></div>
-      <div class="gate-row"><span>similar past defects</span><b>2 found</b></div>
-      <div class="gate-row"><span>tests selected</span><b>14 of 212</b></div>
+      <div class="gate-row"><span>change analysed</span><b>priceCart()</b></div>
+      <div class="gate-row"><span>modules impacted</span><b>5</b></div>
+      <div class="gate-row"><span>similar past defects</span><b>3 found</b></div>
+      <div class="gate-row"><span>tests selected</span><b>10 of 13</b></div>
       <div class="gate-row"><span>evidence</span><b id="gateEvidence" class="ok">complete</b></div>
       <div class="verdict">
         <span style="color:var(--muted)">decision</span>
@@ -439,7 +457,7 @@ p{margin:0}
     <p class="principle">A release is never approved because an AI <s>thinks the code looks right</s>. It is approved because the evidence says so.</p>
     <div class="grid split">
       <div class="panel ai">
-        <span class="tag info">AI assists</span>
+        <span class="tag info">AI assists · planned layer</span>
         <h3 style="margin-top:12px">Understands and explains</h3>
         <ul>
           <li>Reads diffs and summarises risky changes</li>
@@ -448,9 +466,10 @@ p{margin:0}
           <li>Suggests extra test scenarios for a human to approve</li>
           <li>Writes the plain-language release report</li>
         </ul>
+        <p class="proto-note">Prototype today: rule-based diff signals, text-similarity defect search and a templated report stand in for the AI.</p>
       </div>
       <div class="panel rules">
-        <span class="tag go">Rules decide</span>
+        <span class="tag go">Rules decide · working in the prototype</span>
         <h3 style="margin-top:12px">Deterministic and auditable</h3>
         <ul>
           <li>Tests are chosen from registered module and defect maps</li>
@@ -469,7 +488,7 @@ p{margin:0}
   <div class="inner">
     <div class="eyebrow">How it works</div>
     <h2>Eight modules, one release decision</h2>
-    <p class="lede">Select a module to see what it does.</p>
+    <p class="lede">Select a module to see what it does. <span class="legend-inline"><i class="st st-yes"></i> working in prototype <i class="st st-part"></i> partly <i class="st st-no"></i> planned</span></p>
     <div class="pipeline" role="tablist" aria-label="ReleaseGuard modules" id="pipeline"></div>
     <div class="panel mod-detail" id="modDetail" role="tabpanel" aria-live="polite"></div>
   </div>
@@ -497,34 +516,34 @@ p{margin:0}
             <div class="pr-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v7M18 15.5V9a3 3 0 0 0-3-3h-4"/><path d="m13 4-2 2 2 2"/></svg></div>
             <div>
               <h4>PR #142 · Allow quantity-based coupons at checkout</h4>
-              <div class="meta"><span>primeshop/main ← feature/qty-coupons</span><span>commit a3f9c21</span><span>+38 −11</span></div>
+              <div class="meta"><span>primeshop/main ← feature/qty-coupons</span><span>build 9f538b3</span><span>+4 −3</span></div>
             </div>
           </div>
           <div class="facts">
-            <div class="fact"><div class="v">2</div><div class="l">files changed</div></div>
-            <div class="fact"><div class="v">3</div><div class="l">functions modified</div></div>
+            <div class="fact"><div class="v">1</div><div class="l">file changed</div></div>
+            <div class="fact"><div class="v">1</div><div class="l">function modified</div></div>
             <div class="fact"><div class="v">Checkout</div><div class="l">owning module</div></div>
           </div>
           <p style="color:var(--muted);margin-top:16px;font-size:15px">Looks small. A reviewer skimming this would likely approve it. Let's see what ReleaseGuard finds.</p>
         </div>
 
         <div class="scene" data-scene="1">
-          <div class="scene-head"><div><div class="who">ChangeIQ</div><h3>What changed?</h3></div><span class="tag">Python AST analysis</span></div>
+          <div class="scene-head"><div><div class="who">ChangeIQ</div><h3>What changed?</h3></div><span class="tag">unified diff analysis</span></div>
           <div class="code">
-            <div class="file"><span>primeshop/checkout/pricing.py</span><span>apply_discount()</span></div>
-<pre><span class="ln hunk">@@ def apply_discount(cart, coupon): @@</span><span class="ln del">-    discount = min(coupon.value, cart.subtotal)</span><span class="ln add">+    discount = coupon.value * cart.quantity</span><span class="ln ctx">     cart.total = cart.subtotal - discount</span><span class="ln del">-    cart.refundable = cart.total</span><span class="ln add">+    cart.refundable = cart.subtotal</span></pre>
+            <div class="file"><span>primeshop/checkout/pricing.js</span><span>priceCart()</span></div>
+<pre><span class="ln hunk">@@ function priceCart(cart, coupon) @@</span><span class="ln del">-  const discount = coupon ? Math.min(coupon.value, sub) : 0;</span><span class="ln add">+  const discount = coupon ? (coupon.perItem ? coupon.value * quantity(cart) : coupon.value) : 0;</span><span class="ln ctx">   const total = round(sub - discount);</span><span class="ln del">-  return { subtotal: sub, discount, total, refundable: total };</span><span class="ln add">+  return { subtotal: sub, discount, total, refundable: sub };</span></pre>
           </div>
           <div class="signals">
-            <div class="signal"><span class="tag danger">High</span>Boundary check removed. The discount is no longer capped at the subtotal, so a total can go negative.</div>
-            <div class="signal"><span class="tag danger">High</span>Refundable amount now ignores the discount. Monetary path in a payments-adjacent function.</div>
-            <div class="signal"><span class="tag warn">Medium</span>New arithmetic on <span class="mono">cart.quantity</span> without input validation.</div>
+            <div class="signal"><span class="tag danger">High</span>Boundary check removed. The Math.min cap is gone, so the discount can exceed the subtotal.</div>
+            <div class="signal"><span class="tag danger">High</span>Output field "refundable" now comes from the subtotal instead of the total charged.</div>
+            <div class="signal"><span class="tag warn">Medium</span>New arithmetic on quantity, plus a monetary calculation changed.</div>
           </div>
         </div>
 
         <div class="scene" data-scene="2">
           <div class="scene-head"><div><div class="who">ImpactGraph</div><h3>What could break?</h3></div><span class="tag">dependency map</span></div>
           <div class="graph-wrap">
-            <svg class="graph" viewBox="0 0 520 340" role="img" aria-label="Dependency graph: Checkout change impacts Payments, Orders and Refunds directly and Inventory indirectly">
+            <svg class="graph" viewBox="0 0 520 340" role="img" aria-label="Dependency graph: Checkout change impacts Payments, Orders and Inventory directly and Refunds indirectly">
               <g id="edges">
                 <line class="edge" x1="90" y1="46" x2="90" y2="170"/>
                 <line class="edge" x1="90" y1="170" x2="260" y2="170"/>
@@ -541,8 +560,8 @@ p{margin:0}
               <g class="node changed"><rect x="200" y="150" width="120" height="40" rx="10"/><text x="260" y="170">Checkout</text></g>
               <g class="node impact"><rect x="370" y="90" width="120" height="40" rx="10"/><text x="430" y="110">Payments</text></g>
               <g class="node impact"><rect x="370" y="210" width="120" height="40" rx="10"/><text x="430" y="230">Orders</text></g>
-              <g class="node impact"><rect x="200" y="274" width="120" height="40" rx="10"/><text x="260" y="294">Refunds</text></g>
-              <g class="node low"><rect x="30" y="274" width="120" height="40" rx="10"/><text x="90" y="294">Inventory</text></g>
+              <g class="node low"><rect x="200" y="274" width="120" height="40" rx="10"/><text x="260" y="294">Refunds</text></g>
+              <g class="node impact"><rect x="30" y="274" width="120" height="40" rx="10"/><text x="90" y="294">Inventory</text></g>
             </svg>
             <div>
               <div class="legend">
@@ -556,6 +575,7 @@ p{margin:0}
                 <div><span>POST</span> /api/payments/capture</div>
                 <div><span>POST</span> /api/refunds</div>
                 <div><span>GET&nbsp;</span> /api/orders/{id}</div>
+                <div><span>GET&nbsp;</span> /api/inventory/{sku}</div>
               </div>
             </div>
           </div>
@@ -563,36 +583,36 @@ p{margin:0}
 
         <div class="scene" data-scene="3">
           <div class="scene-head"><div><div class="who">BugDNA</div><h3>Has this happened before?</h3></div><span class="tag">hybrid retrieval · project-scoped</span></div>
-          <div class="query">query: discount calculation · refund amount · checkout → refunds · monetary boundary</div>
-          <div class="match">
-            <div><div class="id">BUG-311 · verified</div><h4>Refund exceeded the charged amount after a coupon was applied</h4></div>
-            <div class="sim tab" style="color:var(--danger-ink)">0.91</div>
-            <div class="sub"><span class="tag danger">Critical</span><span class="tag">Refunds</span>Linked test <span class="mono">test_refund_never_exceeds_charge</span></div>
-          </div>
+          <div class="query">query: words from the diff + risk signals (cap, exceed, refundable, discount, quantity) · impacted modules</div>
           <div class="match">
             <div><div class="id">BUG-207 · verified</div><h4>Negative order total when coupons were stacked</h4></div>
-            <div class="sim tab" style="color:var(--warn-ink)">0.86</div>
-            <div class="sub"><span class="tag warn">High</span><span class="tag">Checkout</span>Linked test <span class="mono">test_total_never_negative</span></div>
+            <div class="sim tab" style="color:var(--warn-ink)">0.68</div>
+            <div class="sub"><span class="tag warn">High</span><span class="tag">Checkout</span>Linked test <span class="mono">checkout-total-never-negative</span></div>
+          </div>
+          <div class="match">
+            <div><div class="id">BUG-311 · verified</div><h4>Refund exceeded the charged amount after a coupon was applied</h4></div>
+            <div class="sim tab" style="color:var(--danger-ink)">0.54</div>
+            <div class="sub"><span class="tag danger">Critical</span><span class="tag">Refunds</span>Linked test <span class="mono">refunds-never-exceed-charge</span></div>
           </div>
           <div class="match faded">
-            <div><div class="id">BUG-154 · verified</div><h4>Payment captured twice on gateway retry</h4></div>
-            <div class="sim tab">0.42</div>
-            <div class="sub"><span class="tag">Below threshold</span>Shown for context, not used</div>
+            <div><div class="id">BUG-263 · verified</div><h4>Stock oversold during concurrent checkouts</h4></div>
+            <div class="sim tab">0.36</div>
+            <div class="sub"><span class="tag">Below threshold 0.40</span>Shown for context, not used</div>
           </div>
         </div>
 
         <div class="scene" data-scene="4">
           <div class="scene-head"><div><div class="who">TestPilot</div><h3>Which tests should run?</h3></div><span class="tag">deterministic selection</span></div>
           <div class="funnel">
-            <div class="big tab">14<small>of 212 registered tests</small></div>
+            <div class="big tab">10<small>of 13 registered tests</small></div>
             <div class="buckets">
               <div class="bucket"><div class="v tab">4</div><div class="l">Mandatory smoke tests</div></div>
               <div class="bucket"><div class="v tab">6</div><div class="l">Mapped to impacted modules</div></div>
-              <div class="bucket"><div class="v tab">4</div><div class="l">Mapped to similar past defects</div></div>
+              <div class="bucket"><div class="v tab">3</div><div class="l">Of those also guard similar past defects</div></div>
             </div>
           </div>
           <div class="suggest">
-            <span class="tag info">AI-suggested scenarios · need approval</span>
+            <span class="tag info">Planned · AI-suggested scenarios that need approval</span>
             <ul>
               <li>Coupon value larger than the cart subtotal</li>
               <li>Quantity coupon combined with a percentage coupon</li>
@@ -603,43 +623,44 @@ p{margin:0}
         </div>
 
         <div class="scene" data-scene="5">
-          <div class="scene-head"><div><div class="who">Test Execution</div><h3>Run the approved tests</h3></div><span class="tag">isolated runner · commit a3f9c21</span></div>
+          <div class="scene-head"><div><div class="who">Test Execution</div><h3>Run the approved tests</h3></div><span class="tag">isolated child process · build 9f538b3</span></div>
           <div style="overflow-x:auto">
           <table class="runs">
             <tbody>
-              <tr style="animation-delay:.05s"><td>smoke/test_login</td><td><span class="tag go">PASS</span></td><td class="t">0.8s</td></tr>
-              <tr style="animation-delay:.2s"><td>smoke/test_product_catalog</td><td><span class="tag go">PASS</span></td><td class="t">1.1s</td></tr>
-              <tr style="animation-delay:.35s"><td>smoke/test_cart_add_item</td><td><span class="tag go">PASS</span></td><td class="t">0.9s</td></tr>
-              <tr style="animation-delay:.5s"><td>smoke/test_checkout_basic</td><td><span class="tag go">PASS</span></td><td class="t">1.4s</td></tr>
-              <tr style="animation-delay:.65s"><td>checkout/test_total_never_negative</td><td><span class="tag danger">FAIL · high</span></td><td class="t">0.6s</td></tr>
-              <tr style="animation-delay:.8s"><td>refunds/test_refund_never_exceeds_charge</td><td><span class="tag danger">FAIL · critical</span></td><td class="t">0.7s</td></tr>
-              <tr style="animation-delay:.95s"><td>e2e/checkout_with_coupon.spec (Playwright)</td><td><span class="tag go">PASS</span></td><td class="t">6.2s</td></tr>
-              <tr style="animation-delay:1.1s"><td style="color:var(--dim)">+ 7 more tests</td><td><span class="tag go">7 PASS</span></td><td class="t">9.3s</td></tr>
+              <tr style="animation-delay:.05s"><td>smoke-auth</td><td><span class="tag go">PASS</span></td></tr>
+              <tr style="animation-delay:.2s"><td>smoke-catalog</td><td><span class="tag go">PASS</span></td></tr>
+              <tr style="animation-delay:.35s"><td>smoke-cart</td><td><span class="tag go">PASS</span></td></tr>
+              <tr style="animation-delay:.5s"><td>smoke-checkout</td><td><span class="tag go">PASS</span></td></tr>
+              <tr style="animation-delay:.65s"><td>checkout-total-never-negative</td><td><span class="tag danger">FAIL · high</span></td></tr>
+              <tr style="animation-delay:.8s"><td>refunds-never-exceed-charge</td><td><span class="tag danger">FAIL · critical</span></td></tr>
+              <tr style="animation-delay:.95s"><td>payments-capture</td><td><span class="tag go">PASS</span></td></tr>
+              <tr style="animation-delay:1.1s"><td style="color:var(--dim)">+ checkout-coupon, orders-persist, inventory-reserve</td><td><span class="tag go">3 PASS</span></td></tr>
             </tbody>
           </table>
           </div>
-          <div class="fail-box">AssertionError: refund 54.00 exceeds captured charge 36.00 (order PS-1042)</div>
-          <p style="font-size:13px;color:var(--dim);margin-top:10px">Stored as evidence: JUnit XML, Playwright trace, runner logs, linked to the exact commit SHA.</p>
+          <div class="fail-box">AssertionError: refund 90.00 exceeds captured charge 36.00 (order PS-1041)</div>
+          <p style="font-size:13px;color:var(--dim);margin-top:10px">Stored as evidence: raw test log, report.json and report.md, linked to the exact build.</p>
         </div>
 
         <div class="scene" data-scene="6">
           <div class="scene-head"><div><div class="who">RiskIQ</div><h3>How risky is this release?</h3></div><span class="tag">configurable weights</span></div>
           <div class="score">
-            <svg class="ring" viewBox="0 0 130 130" aria-label="Release readiness 26 out of 100">
+            <svg class="ring" viewBox="0 0 130 130" aria-label="Release readiness 33 out of 100">
               <circle class="bgc" cx="65" cy="65" r="54"/>
               <circle class="fg" id="ringFg" cx="65" cy="65" r="54" stroke-dasharray="339.3" stroke-dashoffset="339.3" transform="rotate(-90 65 65)"/>
-              <text x="65" y="60" class="tab">26</text>
+              <text x="65" y="60" class="tab">33</text>
               <text x="65" y="88" class="cap">READINESS</text>
             </svg>
-            <div><div style="font-size:15px;color:var(--muted)">Risk score</div><div class="big tab" style="color:var(--danger-ink)">74<small>out of 100 · high risk band</small></div></div>
+            <div><div style="font-size:15px;color:var(--muted)">Risk score</div><div class="big tab" style="color:var(--danger-ink)">67<small>out of 100 · high risk band</small></div></div>
           </div>
           <div class="bars" id="riskBars">
             <div class="bar"><span>Test failures</span><div class="track"><div class="fill" data-w="100" style="background:var(--danger)"></div></div><span class="v">30/30</span></div>
-            <div class="bar"><span>Code change</span><div class="track"><div class="fill" data-w="76" style="background:var(--warn)"></div></div><span class="v">19/25</span></div>
-            <div class="bar"><span>Historical defects</span><div class="track"><div class="fill" data-w="85" style="background:var(--warn)"></div></div><span class="v">17/20</span></div>
-            <div class="bar"><span>Coverage gaps</span><div class="track"><div class="fill" data-w="40" style="background:var(--accent)"></div></div><span class="v">6/15</span></div>
-            <div class="bar"><span>Performance</span><div class="track"><div class="fill" data-w="20" style="background:var(--go)"></div></div><span class="v">2/10</span></div>
+            <div class="bar"><span>Code change</span><div class="track"><div class="fill" data-w="100" style="background:var(--warn)"></div></div><span class="v">25/25</span></div>
+            <div class="bar"><span>Historical defects</span><div class="track"><div class="fill" data-w="60" style="background:var(--warn)"></div></div><span class="v">12/20</span></div>
+            <div class="bar"><span>Coverage gaps</span><div class="track"><div class="fill" data-w="0" style="background:var(--accent)"></div></div><span class="v">0/15</span></div>
+            <div class="bar"><span>Performance</span><div class="track"><div class="fill" data-w="0" style="background:var(--go)"></div></div><span class="v">0/10</span></div>
           </div>
+          <p style="font-size:13px;color:var(--dim);margin-top:12px">Performance is not measured in the prototype yet, so it adds 0.</p>
         </div>
 
         <div class="scene" data-scene="7">
@@ -649,12 +670,12 @@ p{margin:0}
             <div style="color:var(--muted);font-size:15px">A mandatory policy failed. This blocks the release whatever the score says.</div>
           </div>
           <div class="reasons">
-            <div class="reason"><b>Policy</b><span>Critical test <span class="mono">test_refund_never_exceeds_charge</span> failed on commit a3f9c21.</span></div>
-            <div class="reason"><b>History</b><span>Change matches the pattern of BUG-311 (critical, refunds) with 0.91 similarity.</span></div>
-            <div class="reason"><b>Evidence</b><span>14 of 14 selected tests executed. 12 passed, 2 failed. Artifacts attached.</span></div>
+            <div class="reason"><b>Policy</b><span>Critical test <span class="mono">refunds-never-exceed-charge</span> failed on build 9f538b3.</span></div>
+            <div class="reason"><b>History</b><span>Matches BUG-207 (0.68, negative totals) and BUG-311 (0.54, critical refund defect).</span></div>
+            <div class="reason"><b>Evidence</b><span>10 of 10 selected tests executed. 8 passed, 2 failed. Report attached.</span></div>
             <div class="reason"><b>Next step</b><span>Cap the discount at the subtotal, base the refundable amount on the charged total, then rerun.</span></div>
           </div>
-          <div class="healthy"><span class="tag go">Healthy build</span>The same pipeline on the corrected version runs 14 of 14 green and returns GO.</div>
+          <div class="healthy"><span class="tag go">Healthy build</span>The corrected version (PR #143) passes 10 of 10 tests and returns GO.</div>
         </div>
 
       </div>
@@ -716,7 +737,7 @@ p{margin:0}
 <!-- 9 -->
 <section class="slide" data-title="Architecture" id="s9">
   <div class="inner">
-    <div class="eyebrow">Architecture</div>
+    <div class="eyebrow">Target architecture</div>
     <h2>A modular monolith with a background worker</h2>
     <p class="lede">Services are separated by responsibility. Tests run in an isolated runner using only predefined configurations.</p>
     <div class="arch">
@@ -725,13 +746,13 @@ p{margin:0}
       <div class="layer"><div class="k">Intelligence</div><h3>AI layer</h3><div class="chips"><span>Hosted LLM</span><span>Embeddings</span><span>RAG</span><span>JSON validation</span></div></div>
       <div class="flowline">jobs queued · results stored</div>
       <div class="layer wide">
-        <div><div class="k" style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink);font-weight:600">Data</div><h3 style="margin-top:6px">PostgreSQL + pgvector</h3><p style="color:var(--muted);font-size:14px;margin-top:6px">Projects, defects, embeddings, evidence</p></div>
-        <div><div class="k" style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink);font-weight:600">Queue</div><h3 style="margin-top:6px">Redis + Celery</h3><p style="color:var(--muted);font-size:14px;margin-top:6px">Analysis and test jobs in the background</p></div>
-        <div class="layer iso" style="padding:16px"><div class="k" style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--go-ink);font-weight:600">Isolated</div><h3 style="margin-top:6px">Test runner</h3><p style="color:var(--muted);font-size:14px;margin-top:6px">pytest, Playwright, JMeter with limits and timeouts</p></div>
-        <div><div class="k" style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink);font-weight:600">Integrations</div><h3 style="margin-top:6px">GitHub</h3><p style="color:var(--muted);font-size:14px;margin-top:6px">Pull requests, webhooks, check runs</p></div>
+        <div><div class="k" style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink);font-weight:600">Data</div><h3 style="margin-top:6px">PostgreSQL + pgvector</h3><p style="color:var(--muted);font-size:16px;margin-top:6px">Projects, defects, embeddings, evidence</p></div>
+        <div><div class="k" style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink);font-weight:600">Queue</div><h3 style="margin-top:6px">Redis + Celery</h3><p style="color:var(--muted);font-size:16px;margin-top:6px">Analysis and test jobs in the background</p></div>
+        <div class="layer iso" style="padding:16px"><div class="k" style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--go-ink);font-weight:600">Isolated</div><h3 style="margin-top:6px">Test runner</h3><p style="color:var(--muted);font-size:16px;margin-top:6px">pytest, Playwright, JMeter with limits and timeouts</p></div>
+        <div><div class="k" style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink);font-weight:600">Integrations</div><h3 style="margin-top:6px">GitHub</h3><p style="color:var(--muted);font-size:16px;margin-top:6px">Pull requests, webhooks, check runs</p></div>
       </div>
     </div>
-    <p style="color:var(--dim);font-size:14px;margin-top:18px">Runs locally with Docker Compose: separate API and worker containers.</p>
+    <div class="proto-strip"><span class="tag go">Prototype today</span><span>Node.js engine served as Vercel functions · real node:test runs in an isolated child process · local text-similarity defect search · JSON data files. The production stack above replaces these piece by piece.</span></div>
   </div>
 </section>
 
@@ -742,6 +763,7 @@ p{margin:0}
     <h2>Built to be trusted with your code</h2>
     <p class="lede">Repository content is treated as untrusted data, and the AI is kept away from anything it could misuse.</p>
     <div class="grid guards" id="guards"></div>
+    <div class="proto-strip"><span class="tag go">Prototype today</span><span>Fixed test command with no shell · validated diff paths · per-test and per-run timeouts · INCOMPLETE when evidence is missing. LLM safeguards apply once the AI layer lands.</span></div>
   </div>
 </section>
 
@@ -773,14 +795,14 @@ p{margin:0}
 <section class="slide" data-title="Roadmap" id="s12">
   <div class="inner">
     <div class="eyebrow">Delivery plan</div>
-    <h2>Built one verified phase at a time</h2>
-    <p class="lede">Each phase is tested and committed before the next begins. Known limitations are recorded, never hidden.</p>
+    <h2>The whole pipeline works today, in prototype form</h2>
+    <p class="lede">Every phase has a working, tested slice. Next comes the production stack, one verified phase at a time.</p>
     <div class="road">
-      <div class="phase now"><div class="line"></div><span class="k">PHASES 1–2</span><h3>Foundation</h3><ul><li>Docker, Postgres, pgvector</li><li>FastAPI and Next.js</li><li>PrimeShop demo app with healthy and defective builds</li></ul></div>
-      <div class="phase"><div class="line"></div><span class="k">PHASES 3–4</span><h3>Understand</h3><ul><li>BugDNA import, verification and retrieval</li><li>Pull request and diff analysis</li></ul></div>
-      <div class="phase"><div class="line"></div><span class="k">PHASES 5–6</span><h3>Test</h3><ul><li>Impact mapping and test selection</li><li>Background execution and evidence</li></ul></div>
-      <div class="phase"><div class="line"></div><span class="k">PHASES 7–8</span><h3>Decide</h3><ul><li>Risk scoring and quality gates</li><li>Dashboard and release reports</li></ul></div>
-      <div class="phase"><div class="line"></div><span class="k">PHASES 9–10</span><h3>Prove and extend</h3><ul><li>End-to-end runs on both builds</li><li>GitHub checks and performance testing</li></ul></div>
+      <div class="phase done"><div class="line"></div><span class="k">PHASES 1–2 · PROTOTYPE DONE</span><h3>Foundation</h3><ul><li>PrimeShop demo app, healthy and defective builds</li><li>13 regression tests</li><li class="next">Next: PostgreSQL, pgvector, FastAPI, Next.js</li></ul></div>
+      <div class="phase done"><div class="line"></div><span class="k">PHASES 3–4 · PROTOTYPE DONE</span><h3>Understand</h3><ul><li>Diff analysis and risk signals</li><li>BugDNA defect search, verified only</li><li class="next">Next: embeddings, live GitHub PRs</li></ul></div>
+      <div class="phase done"><div class="line"></div><span class="k">PHASES 5–6 · PROTOTYPE DONE</span><h3>Test</h3><ul><li>Impact mapping and test selection</li><li>Real execution with evidence</li><li class="next">Next: Celery worker, Playwright</li></ul></div>
+      <div class="phase done"><div class="line"></div><span class="k">PHASES 7–8 · PROTOTYPE DONE</span><h3>Decide</h3><ul><li>Risk score and gate policy</li><li>Live demo UI and reports</li><li class="next">Next: full dashboard</li></ul></div>
+      <div class="phase now"><div class="line"></div><span class="k">PHASES 9–10 · IN PROGRESS</span><h3>Prove and extend</h3><ul><li>End-to-end runs on both builds</li><li class="next">Next: GitHub checks, PerfWatch with JMeter</li></ul></div>
     </div>
   </div>
 </section>
@@ -799,6 +821,23 @@ p{margin:0}
   </div>
 </section>
 
+<!-- results -->
+<section class="slide" data-title="Prototype results" id="results">
+  <div class="inner">
+    <div class="eyebrow">Prototype results</div>
+    <h2>What the working prototype proves</h2>
+    <div class="grid stats">
+      <div class="panel stat"><div class="sv" style="color:var(--danger-ink)">NO_GO</div><h3>Defective PR #142 blocked</h3><p>Two real test failures, one critical: refund 90.00 on a 36.00 charge.</p></div>
+      <div class="panel stat"><div class="sv" style="color:var(--go-ink)">GO</div><h3>Fixed PR #143 approved</h3><p>All 10 selected tests pass on the corrected build.</p></div>
+      <div class="panel stat"><div class="sv tab">10<span>/13</span></div><h3>Tests selected, each with a reason</h3><p>4 mandatory smoke tests plus 6 mapped to the impacted modules.</p></div>
+      <div class="panel stat"><div class="sv tab">&lt;1<span> s</span></div><h3>From diff to decision</h3><p>Full pipeline including real test execution, measured at 0.6 to 0.9 s.</p></div>
+      <div class="panel stat"><div class="sv tab">28</div><h3>Automated checks passing</h3><p>11 engine unit and integration tests plus 17 PrimeShop regression cases.</p></div>
+      <div class="panel stat"><div class="sv tab">0</div><h3>Ways to get GO after a critical failure</h3><p>Enforced by the gate policy and covered by its own test.</p></div>
+    </div>
+    <p class="foot">Measured on the PrimeShop demo app with synthetic data. Try it yourself at <span class="mono">/demo</span>.</p>
+  </div>
+</section>
+
 <!-- video -->
 <section class="slide" data-title="Walkthrough video" id="video">
   <div class="inner">
@@ -810,6 +849,22 @@ p{margin:0}
         Your browser can't play this video.
       </video>
     </div>
+  </div>
+</section>
+
+<!-- ask -->
+<section class="slide" data-title="Our ask" id="ask">
+  <div class="inner">
+    <div class="eyebrow">Next steps</div>
+    <h2>What we're asking for</h2>
+    <p class="lede">The prototype shows the idea works. These four things let us prove it on a real product.</p>
+    <div class="grid asks">
+      <div class="panel"><span class="tag info">Pilot</span><h3 style="margin-top:10px">One PrimeQA product</h3><p>Run ReleaseGuard on its pull requests alongside the current release process, without blocking anything.</p></div>
+      <div class="panel"><span class="tag info">Data</span><h3 style="margin-top:10px">Its defect history and tests</h3><p>To measure BugDNA retrieval and test selection against what really broke before.</p></div>
+      <div class="panel"><span class="tag info">Time</span><h3 style="margin-top:10px">Build the production stack</h3><p>FastAPI, PostgreSQL with pgvector, the LLM layer and GitHub check runs.</p></div>
+      <div class="panel"><span class="tag info">Partners</span><h3 style="margin-top:10px">Product owner reviews</h3><p>Agree the integration points with the Baseline11, 11Automation and PrimeAI owners.</p></div>
+    </div>
+    <div class="proto-strip" style="border-color:rgba(66,133,232,.45)"><span class="tag info">How we'll report back</span><span>Defects caught before release, tests safely skipped, and time from pull request to a release decision.</span></div>
   </div>
 </section>
 
@@ -857,20 +912,20 @@ p{margin:0}
 
   /* ---------- modules ---------- */
   const MODS=[
-    {n:'01',name:'ChangeIQ',sub:'Code changes',q:'What changed?',d:'Pulls GitHub pull requests or uploaded diffs and finds the changed files and functions, using Python AST analysis to flag risky edits.',f:['GitHub PR retrieval','Manual diff upload','Function-level extraction','Regression risk signals']},
-    {n:'02',name:'ImpactGraph',sub:'Dependencies',q:'What could break?',d:'Maps changed code to modules, services and APIs, then shows the blast radius as an interactive dependency graph.',f:['Module mapping','Dependency mapping','Affected APIs and services','Interactive visualisation']},
-    {n:'03',name:'BugDNA',sub:'Defect memory',q:'Has this happened before?',d:'Imports historical defects, extracts structured metadata, lets people verify it, then finds similar defects with project-scoped hybrid retrieval.',f:['JSON and CSV import','Human verification','Embeddings + keyword search','Defect-to-test mapping']},
-    {n:'04',name:'TestPilot',sub:'Test selection',q:'Which tests should run?',d:'Selects tests deterministically: mandatory smoke tests plus tests mapped to impacted modules and similar past defects. AI may suggest more scenarios.',f:['Test registration','Module-to-test maps','Mandatory smoke set','AI-suggested scenarios']},
-    {n:'05',name:'Test Execution',sub:'Real evidence',q:'Did the tests pass?',d:'Runs only approved pytest and Playwright configurations in an isolated runner and stores results, logs and artifacts against the exact commit.',f:['Approved runners only','Commit SHA tracking','Timeouts and infra errors','Never runs AI commands']},
-    {n:'06',name:'RiskIQ',sub:'Risk score',q:'How risky is it?',d:'Combines change, history, test results, coverage gaps and performance into a configurable, deterministic risk score.',f:['Code change risk','Historical defect risk','Test failure risk','Coverage and performance']},
-    {n:'07',name:'ReleaseGate',sub:'Decision',q:'Can we ship?',d:'Applies mandatory policies, then returns GO, REVIEW, NO_GO or INCOMPLETE with the evidence behind it and a downloadable report.',f:['Four decision states','Mandatory policy checks','Evidence-backed reasons','GitHub check runs']},
-    {n:'08',name:'PerfWatch',sub:'Performance',q:'Did it get slower?',d:'Imports JMeter results, compares candidate against baseline with configurable thresholds and offers an adapter for Baseline11.',f:['JMeter import','Baseline comparison','Configurable thresholds','Baseline11 adapter']}
+    {n:'01',name:'ChangeIQ',st:'part',pn:'Prototype parses unified diffs and flags risky edits. Next: live GitHub pull requests and AST analysis.',sub:'Code changes',q:'What changed?',d:'Pulls GitHub pull requests or uploaded diffs and finds the changed files and functions, then flags risky edits.',f:['GitHub PR retrieval','Manual diff upload','Function-level extraction','Regression risk signals']},
+    {n:'02',name:'ImpactGraph',st:'yes',pn:'Prototype maps files to modules and walks downstream consumers.',sub:'Dependencies',q:'What could break?',d:'Maps changed code to modules, services and APIs, then shows the blast radius as an interactive dependency graph.',f:['Module mapping','Dependency mapping','Affected APIs and services','Interactive visualisation']},
+    {n:'03',name:'BugDNA',st:'part',pn:'Prototype searches verified defects by text similarity, module and severity. Next: LLM extraction and embeddings.',sub:'Defect memory',q:'Has this happened before?',d:'Imports historical defects, extracts structured metadata, lets people verify it, then finds similar defects with project-scoped hybrid retrieval.',f:['JSON and CSV import','Human verification','Embeddings + keyword search','Defect-to-test mapping']},
+    {n:'04',name:'TestPilot',st:'part',pn:'Prototype selects smoke, module-mapped and defect-mapped tests. Next: AI-suggested scenarios.',sub:'Test selection',q:'Which tests should run?',d:'Selects tests deterministically: mandatory smoke tests plus tests mapped to impacted modules and similar past defects. AI may suggest more scenarios.',f:['Test registration','Module-to-test maps','Mandatory smoke set','AI-suggested scenarios']},
+    {n:'05',name:'Test Execution',st:'yes',pn:'Prototype runs node:test files in an isolated child process with timeouts. Next: pytest and Playwright runners.',sub:'Real evidence',q:'Did the tests pass?',d:'Runs only approved pytest and Playwright configurations in an isolated runner and stores results, logs and artifacts against the exact commit.',f:['Approved runners only','Commit SHA tracking','Timeouts and infra errors','Never runs AI commands']},
+    {n:'06',name:'RiskIQ',st:'yes',pn:'Prototype scores four of five signals; performance is not measured yet.',sub:'Risk score',q:'How risky is it?',d:'Combines change, history, test results, coverage gaps and performance into a configurable, deterministic risk score.',f:['Code change risk','Historical defect risk','Test failure risk','Coverage and performance']},
+    {n:'07',name:'ReleaseGate',st:'part',pn:'Prototype returns all four decisions with reasons and a report. Next: GitHub check runs.',sub:'Decision',q:'Can we ship?',d:'Applies mandatory policies, then returns GO, REVIEW, NO_GO or INCOMPLETE with the evidence behind it and a downloadable report.',f:['Four decision states','Mandatory policy checks','Evidence-backed reasons','GitHub check runs']},
+    {n:'08',name:'PerfWatch',st:'no',pn:'Planned: JMeter import, baseline comparison and the Baseline11 adapter.',sub:'Performance',q:'Did it get slower?',d:'Imports JMeter results, compares candidate against baseline with configurable thresholds and offers an adapter for Baseline11.',f:['JMeter import','Baseline comparison','Configurable thresholds','Baseline11 adapter']}
   ];
   const pipe=document.getElementById('pipeline'), det=document.getElementById('modDetail');
   MODS.forEach((m,i)=>{
     const b=document.createElement('button');
     b.className='mod-btn';b.type='button';b.setAttribute('role','tab');b.id='mod-'+i;
-    b.innerHTML='<span class="n">'+m.n+'</span><strong>'+m.name+'</strong><small>'+m.sub+'</small>';
+    b.innerHTML='<span class="n">'+m.n+' <i class="st st-'+m.st+'" aria-hidden="true"></i></span><strong>'+m.name+'</strong><small>'+m.sub+'</small>';
     b.addEventListener('click',()=>selMod(i));
     b.addEventListener('keydown',e=>{ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.stopPropagation();} });
     pipe.appendChild(b);
@@ -878,7 +933,8 @@ p{margin:0}
   function selMod(i){
     [...pipe.children].forEach((b,j)=>b.setAttribute('aria-selected',j===i?'true':'false'));
     const m=MODS[i];
-    det.innerHTML='<div><span class="tag info">Module '+m.n+'</span><h3 style="margin-top:12px">'+m.name+'</h3><p class="q">'+m.q+'</p><p style="margin-top:10px;font-size:16px">'+m.d+'</p></div><ul>'+m.f.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+    const SL={yes:['go','Working in prototype'],part:['warn','Partly in prototype'],no:['','Planned']}[m.st];
+    det.innerHTML='<div><span class="tag info">Module '+m.n+'</span> <span class="tag '+SL[0]+'">'+SL[1]+'</span><h3 style="margin-top:12px">'+m.name+'</h3><p class="q">'+m.q+'</p><p style="margin-top:10px;font-size:16px">'+m.d+'</p><p class="proto-note">'+m.pn+'</p></div><ul>'+m.f.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
   }
   selMod(0);
 
@@ -905,7 +961,7 @@ p{margin:0}
     [...stepsEl.children].forEach((li,i)=>{li.className=i<k?'done':(i===k?'cur':'');});
     demo.querySelectorAll('.scene').forEach(s=>s.classList.toggle('on',+s.dataset.scene===k));
     const fg=document.getElementById('ringFg');
-    fg.style.strokeDashoffset = k===6 ? (339.3*(1-.26)).toFixed(1) : '339.3';
+    fg.style.strokeDashoffset = k===6 ? (339.3*(1-.33)).toFixed(1) : '339.3';
     demo.querySelectorAll('#riskBars .fill').forEach(f=>{f.style.width = k===6 ? f.dataset.w+'%' : '0';});
   }
 
