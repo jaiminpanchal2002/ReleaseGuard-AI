@@ -59,6 +59,12 @@ export const githubPort: GitHubPort = {
   },
 };
 
+export async function defaultBranchOf(installationId: number, fullName: string): Promise<string> {
+  const [owner, repo] = fullName.split("/");
+  const { data } = await (await githubApp().getInstallationOctokit(installationId)).request("GET /repos/{owner}/{repo}", { owner, repo });
+  return data.default_branch;
+}
+
 export async function listRepoPaths(repo: RepoRef): Promise<string[]> {
   const { data } = await (await kit(repo)).request("GET /repos/{owner}/{repo}/git/trees/{tree_sha}", { ...split(repo), tree_sha: repo.defaultBranch, recursive: "1" });
   return data.tree.filter((t) => t.type === "blob" && t.path).map((t) => t.path!).slice(0, 5000);

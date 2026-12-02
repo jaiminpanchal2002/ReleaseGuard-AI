@@ -43,6 +43,8 @@ export function parseConfig(text: string): { ok: true; config: RepoConfig } | { 
   const errors: string[] = [];
   for (const [m, def] of Object.entries(c.modules)) for (const x of def.consumers) if (!names.has(x)) errors.push(`modules.${m}.consumers: unknown module "${x}"`);
   c.tests.forEach((t, i) => t.modules.forEach((m) => { if (!names.has(m)) errors.push(`tests.${i}.modules: unknown module "${m}"`); }));
+  // JUnit results are matched to entries by file, so each file may appear only once.
+  c.tests.forEach((t, i) => { if (c.tests.findIndex((u) => u.file === t.file) < i) errors.push(`tests.${i}.file: "${t.file}" is listed more than once`); });
   if (errors.length) return { ok: false, errors };
   const matchers = Object.entries(c.modules).flatMap(([m, def]) => def.paths.map((p) => [globToRegExp(p), m] as const));
   return {

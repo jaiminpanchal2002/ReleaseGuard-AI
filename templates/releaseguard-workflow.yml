@@ -26,12 +26,13 @@ jobs:
         id: cfg
         shell: bash
         run: |
-          get() { node -e 'const y=require("fs").readFileSync("rg-config/.releaseguard.yml","utf8");const m=y.match(new RegExp("^"+process.argv[1]+":(.*)$","m"));let v=m?m[1].trim():"";const Q=String.fromCharCode(34,39);if(v.length>1&&Q.includes(v[0])&&v[0]===v[v.length-1])v=v.slice(1,-1);process.stdout.write(v)' "$1"; }
-          CMD=$(get test_command)
-          JUNIT=$(get junit_path)
+          # yq (preinstalled on GitHub's Ubuntu runners) reads real YAML: comments, quotes and block scalars.
+          CMD=$(yq -r '.test_command // ""' rg-config/.releaseguard.yml)
+          JUNIT=$(yq -r '.junit_path // ""' rg-config/.releaseguard.yml)
+          [[ -z "$JUNIT" || "$JUNIT" =~ ^[A-Za-z0-9_./-]+$ ]] || { echo "junit_path has unsupported characters"; exit 2; }
           [ -n "$JUNIT" ] || JUNIT=junit.xml
           [ -n "$CMD" ] || { echo "test_command missing in the default-branch .releaseguard.yml"; exit 2; }
-          echo "cmd=$CMD" >> "$GITHUB_OUTPUT"
+          { echo "cmd<<RG_EOF"; echo "$CMD"; echo "RG_EOF"; } >> "$GITHUB_OUTPUT" # multi-line safe
           echo "junit=$JUNIT" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         if: hashFiles('package.json') != ''

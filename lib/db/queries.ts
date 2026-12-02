@@ -53,25 +53,30 @@ export async function linkUserRepos(userId: number, githubRepoIds: number[]) {
 export const removeInstallation =(githubInstallationId: number) => db.delete(installations).where(eq(installations.githubInstallationId, githubInstallationId));
 export const removeRepos = (ids: number[]) => (ids.length ? db.delete(repos).where(inArray(repos.githubRepoId, ids)) : Promise.resolve());
 
-export async function repoByFullName(fullName: string): Promise<RepoRef | null> {
-  const [r] = await db.select(repoSelect).from(repos).innerJoin(installations, eq(repos.installationId, installations.id)).where(eq(repos.fullName, fullName));
+const repoJoin = () => db.select(repoSelect).from(repos).innerJoin(installations, eq(repos.installationId, installations.id));
+// Webhooks identify the repo by GitHub's numeric id: names can be reused after a rename, transfer or delete.
+export async function repoByGithubId(githubRepoId: number): Promise<RepoRef | null> {
+  const [r] = await repoJoin().where(eq(repos.githubRepoId, githubRepoId));
   return r ? toRepoRef(r) : null;
 }
 
 // --- user-scoped reads (every dashboard query goes through these) ---
 // Per-repo access: a user sees only repos GitHub listed for them at sign-in, not every repo of their installations.
-const userRepoFilter = (userId: number) =>
-  inArray(repos.id, db.select({ id: userRepos.repoId }).from(userRepos).where(eq(userRepos.userId, userId)));
-export const reposForUser = (userId: number) =>
-  db.select(repoSelect).from(repos).innerJoin(installations, eq(repos.installationId, installations.id)).where(userRepoFilter(userId)).orderBy(repos.fullName);
-export const repoForUserQuery = (userId: number, repoId: number) =>
-  db.select(repoSelect).from(repos).innerJoin(installations, eq(repos.installationId, installations.id)).where(and(eq(repos.id, repoId), userRepoFilter(userId)));
+const userRepoIds = (userId: number) => db.select({ id: userRepos.repoId }).from(userRepos).where(eq(userRepos.userId, userId));
+const userRepoFilter = (userId: number) => inArray(repos.id, userRepoIds(userId));
+export const reposForUser = (userId: number) => repoJoin().where(userRepoFilter(userId)).orderBy(repos.fullName);
+export const repoForUserQuery = (userId: number, repoId: number) => repoJoin().where(and(eq(repos.id, repoId), userRepoFilter(userId)));
+/** A repo the user can access, by owner/name (for pasted PR links). */
+export async function repoForUserByName(userId: number, fullName: string) {
+  const [r] = await repoJoin().where(and(eq(repos.fullName, fullName), userRepoFilter(userId)));
+  return r ? toRepoRef(r) : null;
+}
 export async function repoForUser(userId: number, repoId: number) {
   const [r] = await repoForUserQuery(userId, repoId);
   return r ? toRepoRef(r) : null;
 }
 export const analysisForUserQuery = (userId: number, analysisId: string) =>
-  db.select().from(analyses).where(and(eq(analyses.id, analysisId), inArray(analyses.repoId, db.select({ id: userRepos.repoId }).from(userRepos).where(eq(userRepos.userId, userId)))));
+  db.select().from(analyses).where(and(eq(analyses.id, analysisId), inArray(analyses.repoId, userRepoIds(userId))));
 export async function analysisForUser(userId: number, analysisId: string) {
   const [a] = await analysisForUserQuery(userId, analysisId);
   return a ? toRow(a) : null;
@@ -89,6 +94,8 @@ export const forgetDelivery = (deliveryId: string) => db.delete(webhookDeliverie
 export type NewDefect = Omit<typeof defects.$inferInsert, "id" | "repoId" | "createdAt" | "verified" | "verifiedBy" | "verifiedAt">;
 export const insertDefects = (repoId: number, rows: NewDefect[]) =>
   rows.length ? db.insert(defects).values(rows.map((r) => ({ ...r, repoId }))).onConflictDoNothing() : Promise.resolve();
+export const updateDefect = (repoId: number, defectId: number, patch: { module: string; severity: "critical" | "high" | "medium" | "low" }) =>
+  db.update(defects).set(patch).where(and(eq(defects.id, defectId), eq(defects.repoId, repoId), eq(defects.verified, false)));
 export const verifyDefect = (repoId: number, defectId: number, login: string) =>
   db.update(defects).set({ verified: true, verifiedBy: login, verifiedAt: new Date() }).where(and(eq(defects.id, defectId), eq(defects.repoId, repoId)));
 
@@ -131,7 +138,7 @@ export const dbStore: StorePort = {
     return rows.map((d): Defect => ({ id: d.externalRef ?? `DEF-${d.id}`, module: d.module, severity: d.severity, verified: true, title: d.title, description: d.description, tests: d.tests }));
   },
   async repoById(repoId) {
-    const [r] = await db.select(repoSelect).from(repos).innerJoin(installations, eq(repos.installationId, installations.id)).where(eq(repos.id, repoId));
+    const [r] = await repoJoin().where(eq(repos.id, repoId));
     return r ? toRepoRef(r) : null;
   },
 };

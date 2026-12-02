@@ -1,13 +1,16 @@
-import YAML from "yaml";
 import { NextResponse } from "next/server";
 import { getSession, sameOrigin } from "@/lib/auth/session";
-import { insertDefects, repoForUser, verifyDefect } from "@/lib/db/queries";
+import { insertDefects, repoForUser, updateDefect, verifyDefect } from "@/lib/db/queries";
+import { parseConfig } from "@/lib/config/schema";
+import { CONFIG_FILE } from "@/lib/pipeline/ports";
 import { githubPort, listClosedBugIssues } from "@/lib/github/client";
 import { defectsFromIssues, defectsFromUpload } from "@/lib/defects/import";
 
 export const runtime = "nodejs";
 const MAX_FILE = 2 * 1024 * 1024;
 const MAX_BODY = 2_200_000;
+const SEVERITIES = ["critical", "high", "medium", "low"] as const;
+type Severity = (typeof SEVERITIES)[number];
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!sameOrigin(req)) return new Response("forbidden", { status: 403 });
@@ -21,9 +24,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const repo = await repoForUser(s.userId, id);
     if (!repo) return new Response("not found", { status: 404 });
     if (action === "import-issues") {
-      const cfg = await githubPort.getFileText(repo, ".releaseguard.yml", repo.defaultBranch);
-      let modules: string[] = [];
-      try { modules = cfg ? Object.keys((YAML.parse(cfg)?.modules ?? {}) as object) : []; } catch { return new Response(".releaseguard.yml is not valid YAML. Fix it, then import again.", { status: 400 }); }
+      const cfg = await githubPort.getFileText(repo, CONFIG_FILE, repo.defaultBranch);
+      const parsed = cfg ? parseConfig(cfg) : null;
+      if (parsed && !parsed.ok) return new Response(`${CONFIG_FILE} is not valid. Fix it, then import again.\n${parsed.errors.join("\n")}`, { status: 400 });
+      const modules = parsed?.ok ? Object.keys(parsed.config.moduleMap.consumers) : [];
       await insertDefects(repo.id, defectsFromIssues(await listClosedBugIssues(repo), modules));
     } else if (action === "upload") {
       const file = form.get("file");
@@ -32,6 +36,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       const r = defectsFromUpload(await file.text(), file.name.toLowerCase().endsWith(".json") ? "json" : "csv");
       if (!r.ok) return new Response(`Upload rejected:\n${r.errors.join("\n")}`, { status: 400 });
       await insertDefects(repo.id, r.rows);
+    } else if (action === "edit") {
+      // Only unverified defects can be edited; verifying locks the guess that BugDNA will use.
+      const defectId = Number(form.get("defectId"));
+      const moduleName = String(form.get("module") ?? "").trim();
+      const severity = String(form.get("severity") ?? "") as Severity;
+      if (!Number.isInteger(defectId) || defectId <= 0) return new Response("bad defect id", { status: 400 });
+      if (!/^[\w-]{1,64}$/.test(moduleName)) return new Response("Module names may only contain letters, digits, _ and -", { status: 400 });
+      if (!SEVERITIES.includes(severity)) return new Response("Severity must be critical, high, medium or low", { status: 400 });
+      await updateDefect(repo.id, defectId, { module: moduleName, severity });
     } else if (action === "verify") {
       const defectId = Number(form.get("defectId"));
       if (!Number.isInteger(defectId) || defectId <= 0) return new Response("bad defect id", { status: 400 });

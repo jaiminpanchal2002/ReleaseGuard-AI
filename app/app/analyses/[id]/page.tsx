@@ -16,6 +16,8 @@ export default async function AnalysisPage({ params }: { params: Promise<{ id: s
   const repo = await repoForUser(userId, a.repoId);
   const s = a.stages as { change?: Omit<ChangeResult, "parsed" | "tokens">; impact?: ImpactResult; bugdna?: { matches: Match[] }; selection?: SelectedTest[]; verdict?: Verdict };
   const report = s.verdict && s.change && s.impact ? toMarkdown({ title: `${repo?.fullName} #${a.prNumber} ${a.title}`, generatedAt: (a.decidedAt ?? a.createdAt).toISOString(), commit: a.headSha, change: s.change, impact: s.impact, matches: s.bugdna?.matches ?? [], verdict: s.verdict }) : null;
+  // The JSON report exists for every analysis, including INCOMPLETE ones (it then carries the error).
+  const json = JSON.stringify({ repo: repo?.fullName, pr: a.prNumber, title: a.title, commit: a.headSha, state: a.state, decision: a.decision, risk: a.risk, error: a.error, createdAt: a.createdAt, decidedAt: a.decidedAt, change: s.change ?? null, impact: s.impact ?? null, bugdna: s.bugdna ?? null, selection: s.selection ?? null, verdict: s.verdict ?? null }, null, 2);
   return (
     <Shell login={login}>
       {(a.state === "analysing" || a.state === "testing") && <meta httpEquiv="refresh" content="5" />}
@@ -32,7 +34,10 @@ export default async function AnalysisPage({ params }: { params: Promise<{ id: s
         {s.selection && <Card><h2 className="font-semibold">TestPilot</h2><ul className="mt-2 text-sm">{s.selection.filter((t) => t.selected).map((t) => <li key={t.id} className="font-mono">{t.file} <span className="font-sans text-slate-400">{t.reasons.join(" · ")}</span></li>)}</ul></Card>}
       </div>
       {s.verdict && <Card className="mt-4"><h2 className="font-semibold">Test evidence</h2><table className="mt-2 w-full text-sm"><tbody>{s.verdict.outcomes.map((o) => <tr key={o.id} className="border-t border-line/50"><td className="py-1 font-mono">{o.id}</td><td>{o.critical ? "critical" : ""}</td><td>{o.status}</td><td className="text-red-300">{o.cases.find((c) => c.error)?.error}</td></tr>)}</tbody></table></Card>}
-      {report && <a className="mt-4 inline-block rounded-lg border border-line px-4 py-2" download={`releaseguard-${a.id}.md`} href={`data:text/markdown;charset=utf-8,${encodeURIComponent(report)}`}>Download report (.md)</a>}
+      <div className="mt-4 flex flex-wrap gap-3">
+        {report && <a className="rounded-lg border border-line px-4 py-2" download={`releaseguard-${a.id}.md`} href={`data:text/markdown;charset=utf-8,${encodeURIComponent(report)}`}>Download report (.md)</a>}
+        {a.state !== "analysing" && a.state !== "testing" && <a className="rounded-lg border border-line px-4 py-2" download={`releaseguard-${a.id}.json`} href={`data:application/json;charset=utf-8,${encodeURIComponent(json)}`}>Download report (.json)</a>}
+      </div>
     </Shell>
   );
 }

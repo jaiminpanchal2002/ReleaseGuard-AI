@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { getSession, sameOrigin } from "@/lib/auth/session";
 import { parsePrUrl } from "@/lib/github/pr-url";
-import { dbStore, repoByFullName, repoForUser } from "@/lib/db/queries";
-import { githubPort } from "@/lib/github/client";
+import { repoForUserByName } from "@/lib/db/queries";
+import { liveDeps } from "@/lib/pipeline/live";
 import { startAnalysis } from "@/lib/pipeline/phase-a";
 
 export const runtime = "nodejs";
@@ -16,10 +16,9 @@ export async function POST(req: Request) {
   const pr = parsePrUrl(String(form.get("url") ?? ""));
   if (!pr) return new Response("Paste a link like https://github.com/owner/repo/pull/123", { status: 400 });
   try {
-    const found = await repoByFullName(pr.fullName);
-    const repo = found && (await repoForUser(s.userId, found.id));
+    const repo = await repoForUserByName(s.userId, pr.fullName);
     if (!repo) return new Response("That repository is not connected to your ReleaseGuard account.", { status: 404 });
-    const row = await startAnalysis({ gh: githubPort, store: dbStore, appUrl: process.env.APP_URL!, now: () => new Date() }, { repo, prNumber: pr.prNumber, trigger: "manual" });
+    const row = await startAnalysis(liveDeps(), { repo, prNumber: pr.prNumber, trigger: "manual" });
     return NextResponse.redirect(new URL(`/app/analyses/${row.id}`, process.env.APP_URL), 303);
   } catch (e) {
     console.error("manual analysis failed", e);

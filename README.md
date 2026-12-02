@@ -93,6 +93,8 @@ Real product (v1):
 - Performance risk is not measured.
 - GitHub only.
 - Function detection is line-based.
+- **Test evidence comes from the PR's own code.** The workflow and config are trusted (default branch), but the test files and `npm ci` run from the PR head. A same-repo PR that edits a critical test could make it pass. Mitigations: require review on test changes (CODEOWNERS), and the planned next step of running registered test files from the default branch.
+- Timeouts are swept once a day by Vercel cron (Hobby plan) and on every webhook delivery, so a stuck analysis can stay "testing" until the next delivery.
 - The ReleaseGuard workflow runs from the default branch and reads `.releaseguard.yml` from it.
 - PRs with 3000+ changed files end INCOMPLETE.
 - Jest repos need `JEST_JUNIT_ADD_FILE_ATTRIBUTE=true` (the generated starter sets it).

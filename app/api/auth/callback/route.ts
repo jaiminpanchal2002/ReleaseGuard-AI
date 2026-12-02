@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { isInstallRedirect } from "@/lib/auth/install-redirect";
+import { canWrite, type RepoPermissions } from "@/lib/auth/repo-access";
 import { githubApp } from "@/lib/github/app";
 import { linkUserInstallations, linkUserRepos, upsertInstallationRepos, upsertUser } from "@/lib/db/queries";
 
 export const runtime = "nodejs";
 
-interface RepoItem { id: number; full_name: string; default_branch: string }
+interface RepoItem { id: number; full_name: string; default_branch: string; permissions?: RepoPermissions }
 
 function accountLogin(account: { login?: string; name?: string } | null | undefined): string {
   return account?.login ?? account?.name ?? "unknown";
@@ -23,7 +24,7 @@ async function listInstallationRepos(user: UserKit, installationId: number): Pro
       page,
     });
     const repos = data.repositories as RepoItem[];
-    all.push(...repos.map((r) => ({ id: r.id, full_name: r.full_name, default_branch: r.default_branch })));
+    all.push(...repos.map((r) => ({ id: r.id, full_name: r.full_name, default_branch: r.default_branch, permissions: r.permissions })));
     if (repos.length < 100) break;
   }
   return all;
@@ -69,14 +70,14 @@ export async function GET(req: Request) {
     const userId = await upsertUser({ id: Number(me.id), login: me.login, name: me.name, avatar_url: me.avatar_url });
     const mine = (await listUserInstallations(user)).filter((i) => String(i.app_id) === process.env.GITHUB_APP_ID);
     await linkUserInstallations(userId, mine.map((i) => ({ id: i.id, account: accountLogin(i.account) })));
-    // Repos listed here are the ones this user can see in each installation; access is granted per repo.
-    const visible: number[] = [];
+    // Every repo of the installation is recorded, but the user only gets the ones they can push to.
+    const writable: number[] = [];
     for (const i of mine) {
       const repos = await listInstallationRepos(user, i.id);
       await upsertInstallationRepos(i.id, accountLogin(i.account), repos);
-      visible.push(...repos.map((r) => r.id));
+      writable.push(...repos.filter((r) => canWrite(r.permissions)).map((r) => r.id));
     }
-    await linkUserRepos(userId, visible);
+    await linkUserRepos(userId, writable);
     s.userId = userId; s.login = me.login; s.avatarUrl = me.avatar_url; s.oauthState = undefined;
     await s.save();
     return NextResponse.redirect(new URL("/app/repos", appUrl), 302);

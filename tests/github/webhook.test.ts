@@ -13,7 +13,7 @@ const env = () => {
     onPullRequest: vi.fn(async () => {}), onWorkflowRun: vi.fn(async () => {}), onInstallation: vi.fn(async () => {}),
   };
 };
-const pr = JSON.stringify({ action: "opened", number: 7, repository: { full_name: "acme/shop" }, pull_request: { base: { ref: "main" }, head: { repo: { full_name: "acme/shop" } } } });
+const pr = JSON.stringify({ action: "opened", number: 7, repository: { id: 42, full_name: "acme/shop" }, pull_request: { base: { ref: "main" }, head: { repo: { full_name: "acme/shop" } } } });
 
 describe("handleWebhook", () => {
   it("rejects a bad signature", async () => {
@@ -31,9 +31,9 @@ describe("handleWebhook", () => {
   it("passes fromFork: false for a same-repo PR and true for a fork or deleted fork", async () => {
     const e = env();
     await handleWebhook({ event: "pull_request", deliveryId: "f1", signature: sign(pr), body: pr }, e);
-    const fork = JSON.stringify({ action: "opened", number: 8, repository: { full_name: "acme/shop" }, pull_request: { base: { ref: "main" }, head: { repo: { full_name: "mallory/shop", fork: true } } } });
+    const fork = JSON.stringify({ action: "opened", number: 8, repository: { id: 42, full_name: "acme/shop" }, pull_request: { base: { ref: "main" }, head: { repo: { full_name: "mallory/shop", fork: true } } } });
     await handleWebhook({ event: "pull_request", deliveryId: "f2", signature: sign(fork), body: fork }, e);
-    const gone = JSON.stringify({ action: "opened", number: 9, repository: { full_name: "acme/shop" }, pull_request: { base: { ref: "main" }, head: { repo: null } } });
+    const gone = JSON.stringify({ action: "opened", number: 9, repository: { id: 42, full_name: "acme/shop" }, pull_request: { base: { ref: "main" }, head: { repo: null } } });
     await handleWebhook({ event: "pull_request", deliveryId: "f3", signature: sign(gone), body: gone }, e);
     expect(e.onPullRequest.mock.calls.map((c) => (c as unknown as [{ fromFork: boolean }])[0].fromFork)).toEqual([false, true, true]);
   });
@@ -49,19 +49,19 @@ describe("handleWebhook", () => {
   });
   it("ignores closed pull requests and unrelated workflows", async () => {
     const e = env();
-    const closed = JSON.stringify({ action: "closed", number: 7, repository: { full_name: "acme/shop" }, pull_request: {} });
+    const closed = JSON.stringify({ action: "closed", number: 7, repository: { id: 42, full_name: "acme/shop" }, pull_request: {} });
     await handleWebhook({ event: "pull_request", deliveryId: "2", signature: sign(closed), body: closed }, e);
-    const run = JSON.stringify({ action: "completed", repository: { full_name: "acme/shop" }, workflow_run: { id: 1, name: "CI", display_title: "CI", path: ".github/workflows/ci.yml", conclusion: "success" } });
+    const run = JSON.stringify({ action: "completed", repository: { id: 42, full_name: "acme/shop" }, workflow_run: { id: 1, name: "CI", display_title: "CI", path: ".github/workflows/ci.yml", conclusion: "success" } });
     await handleWebhook({ event: "workflow_run", deliveryId: "3", signature: sign(run), body: run }, e);
     expect(e.onPullRequest).not.toHaveBeenCalled();
     expect(e.onWorkflowRun).not.toHaveBeenCalled();
   });
-  const rgRun = (event: string) => JSON.stringify({ action: "completed", repository: { full_name: "acme/shop" }, workflow_run: { id: 55, name: "ReleaseGuard", display_title: "releaseguard-3f1c2d4e-0000-4000-8000-000000000000", path: ".github/workflows/releaseguard.yml", conclusion: "failure", event, head_branch: "main", created_at: "2026-12-01T10:00:00Z" } });
+  const rgRun = (event: string) => JSON.stringify({ action: "completed", repository: { id: 42, full_name: "acme/shop" }, workflow_run: { id: 55, name: "ReleaseGuard", display_title: "releaseguard-3f1c2d4e-0000-4000-8000-000000000000", path: ".github/workflows/releaseguard.yml", conclusion: "failure", event, head_branch: "main", created_at: "2026-12-01T10:00:00Z" } });
   it("extracts the analysis id, head branch and creation time from a ReleaseGuard run", async () => {
     const e = env();
     const run = rgRun("workflow_dispatch");
     await handleWebhook({ event: "workflow_run", deliveryId: "4", signature: sign(run), body: run }, e);
-    expect(e.onWorkflowRun).toHaveBeenCalledWith({ fullName: "acme/shop", analysisId: "3f1c2d4e-0000-4000-8000-000000000000", workflowRunId: 55, conclusion: "failure", headBranch: "main", runCreatedAt: new Date("2026-12-01T10:00:00Z") });
+    expect(e.onWorkflowRun).toHaveBeenCalledWith({ repoId: 42, fullName: "acme/shop", analysisId: "3f1c2d4e-0000-4000-8000-000000000000", workflowRunId: 55, conclusion: "failure", headBranch: "main", runCreatedAt: new Date("2026-12-01T10:00:00Z") });
   });
   it("ignores a run of the same workflow file triggered by a pull_request event", async () => {
     const e = env();

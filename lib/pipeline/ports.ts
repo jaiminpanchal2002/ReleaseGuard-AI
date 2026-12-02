@@ -39,6 +39,7 @@ export interface StorePort {
 export interface Deps { gh: GitHubPort; store: StorePort; appUrl: string; now: () => Date }
 
 export const CHECK_NAME = "ReleaseGuard";
+export const CONFIG_FILE = ".releaseguard.yml";
 export const WORKFLOW_FILE = ".github/workflows/releaseguard.yml";
 export const ARTIFACT = "releaseguard-results";
 export const RESULTS_TIMEOUT_MS = 30 * 60 * 1000;

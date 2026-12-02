@@ -5,7 +5,7 @@ import { selectTests } from "@/lib/engine/testpilot";
 import { parseConfig } from "@/lib/config/schema";
 import { checkRunOutput } from "@/lib/github/checks";
 import { withRetry } from "./retry";
-import { CHECK_NAME, WORKFLOW_FILE, type AnalysisRow, type Deps, type PrFile, type RepoRef } from "./ports";
+import { CONFIG_FILE, CHECK_NAME, WORKFLOW_FILE, type AnalysisRow, type Deps, type PrFile, type RepoRef } from "./ports";
 
 export function diffFromFiles(files: PrFile[]): string {
   return files.filter((f) => f.patch).map((f) => `diff --git a/${f.filename} b/${f.filename}\n--- a/${f.filename}\n+++ b/${f.filename}\n${f.patch}\n`).join("");
@@ -21,13 +21,14 @@ export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) =>
 }
 
 /** Conditional: only an analysing/testing row can become incomplete. Never throws because of the check-run update. */
-export async function markIncomplete(deps: Deps, repo: RepoRef, row: AnalysisRow, error: string): Promise<AnalysisRow> {
+export async function markIncomplete(deps: Deps, repo: RepoRef, row: AnalysisRow, error: string, opts: { needsSetup?: boolean } = {}): Promise<AnalysisRow> {
   const done = await deps.store.transitionAnalysis(row.id, ["analysing", "testing"], { state: "incomplete", decision: "INCOMPLETE", error, decidedAt: deps.now() });
   if (!done) return (await deps.store.getAnalysis(row.id)) ?? row; // already decided or superseded: leave it and its check alone
   if (done.checkRunId) {
     try {
-      const out = checkRunOutput(done, deps.appUrl);
-      await withRetry(() => deps.gh.updateCheckRun(repo, done.checkRunId!, { ...out, status: "completed", detailsUrl: `${deps.appUrl}/app/analyses/${done.id}` }));
+      const setupUrl = opts.needsSetup ? `${deps.appUrl}/app/repos/${repo.id}` : undefined;
+      const out = checkRunOutput(done, deps.appUrl, setupUrl);
+      await withRetry(() => deps.gh.updateCheckRun(repo, done.checkRunId!, { ...out, status: "completed", detailsUrl: setupUrl ?? `${deps.appUrl}/app/analyses/${done.id}` }));
     } catch (e) {
       return await deps.store.updateAnalysis(done.id, { error: `${error}; check run update failed: ${(e as Error).message}` });
     }
@@ -62,12 +63,12 @@ export async function startAnalysis(deps: Deps, { repo, prNumber, trigger, fromF
     if (trigger === "webhook" && isFork) return await markIncomplete(deps, repo, row, FORK_MESSAGE);
 
     // Config always comes from the default branch so a PR cannot change its own gate.
-    const configText = await withRetry(() => deps.gh.getFileText(repo, ".releaseguard.yml", repo.defaultBranch));
-    if (!configText) return await markIncomplete(deps, repo, row, `No .releaseguard.yml on ${repo.defaultBranch}. Open the setup page to add one.`);
+    const configText = await withRetry(() => deps.gh.getFileText(repo, CONFIG_FILE, repo.defaultBranch));
+    if (!configText) return await markIncomplete(deps, repo, row, `No .releaseguard.yml on ${repo.defaultBranch}. Open the setup page to add one.`, { needsSetup: true });
     const parsed = parseConfig(configText);
-    if (!parsed.ok) return await markIncomplete(deps, repo, row, `Invalid .releaseguard.yml: ${parsed.errors.join("; ")}`);
+    if (!parsed.ok) return await markIncomplete(deps, repo, row, `Invalid .releaseguard.yml: ${parsed.errors.join("; ")}`, { needsSetup: true });
     const cfg = parsed.config;
-    if (!(await withRetry(() => deps.gh.getFileText(repo, WORKFLOW_FILE, repo.defaultBranch)))) return await markIncomplete(deps, repo, row, `could not start tests: ${WORKFLOW_FILE} is missing on ${repo.defaultBranch}.`);
+    if (!(await withRetry(() => deps.gh.getFileText(repo, WORKFLOW_FILE, repo.defaultBranch)))) return await markIncomplete(deps, repo, row, `could not start tests: ${WORKFLOW_FILE} is missing on ${repo.defaultBranch}.`, { needsSetup: true });
 
     const files = await withRetry(() => deps.gh.getPrFiles(repo, prNumber));
     if (!files.length) return await markIncomplete(deps, repo, row, "The pull request has no changed files to analyse.");

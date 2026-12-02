@@ -45,11 +45,11 @@ Two short, webhook-driven phases; no long-running server or queue.
 4. Load `.releaseguard.yml` from the **default branch** (never from the PR) and validate it.
 5. Fetch PR files and patches (GitHub API, paginated; diff text assembled from patches).
 6. Run engine stages: ChangeIQ → ImpactGraph (config) → BugDNA (verified defects from DB) → TestPilot (config registry). Persist each stage's output.
-7. Dispatch the ReleaseGuard workflow (`workflow_dispatch`) on the PR head ref with inputs: `analysis_id`, `head_sha`, `tests` (space-separated test file paths, all taken from the config registry).
+7. Dispatch the ReleaseGuard workflow (`workflow_dispatch`) on the **default branch** (so the trusted workflow and config run, never the PR's copy) with inputs: `analysis_id`, `head_sha`, `tests` (space-separated test file paths, all taken from the config registry).
 8. State becomes `testing`.
 
 **Phase B — decide** (trigger: `workflow_run` completed webhook for the ReleaseGuard workflow)
-1. Match the run to the analysis via `analysis_id` in the run name and the head SHA. Accept only `workflow_dispatch` runs whose head branch is the default branch and that were created after the analysis (re)started.
+1. Match the run to the analysis via `analysis_id` in the run name (the head SHA is passed as an input and checked out by the workflow; the run itself is on the default branch). Accept only `workflow_dispatch` runs whose head branch is the default branch and that were created after the analysis (re)started.
 2. Download the `releaseguard-results` artifact; parse JUnit XML.
 3. Map test cases to registered tests by file path; compute outcomes.
 4. RiskIQ + ReleaseGate (existing policy rules); persist; complete the check run:
@@ -104,7 +104,7 @@ Rules: `{tests}` is replaced by the selected file paths inside the workflow; tes
 - `installations(id, github_installation_id unique, account_login, created_at)`
 - `user_installations(user_id, installation_id)` — filled at sign-in from the user's accessible installations
 - `user_repos(user_id, repo_id)` — filled at sign-in from the repos GitHub lists for the user in each installation; dashboard access is per repo
-- `repos(id, installation_id, github_repo_id unique, full_name, default_branch, setup_status, updated_at)`
+- `repos(id, installation_id, github_repo_id unique, full_name, default_branch, updated_at)` (setup status is read live from GitHub on the repo page instead of being stored, so it can never go stale)
 - `analyses(id uuid, repo_id, pr_number, head_sha, trigger, state, stages jsonb, decision, risk, check_run_id, workflow_run_id, error, created_at, decided_at)`; unique (repo_id, pr_number, head_sha)
 - `defects(id, repo_id, source, external_ref, title, description, module, severity, tests text[], verified_by, verified_at, created_at)`
 - `webhook_deliveries(delivery_id primary key, event, received_at)`
@@ -116,7 +116,7 @@ States: `analysing → testing → decided`, or `incomplete`, or `superseded`.
 - Sessions: signed, HTTP-only, `SameSite=Lax` cookies (iron-session); CSRF protection on state-changing form posts via SameSite plus origin check.
 - Authorization: every dashboard and API query filters repos through `user_repos` (the repos GitHub says the signed-in user can see, refreshed at each sign-in).
 - Webhooks: HMAC SHA-256 signature verification (`X-Hub-Signature-256`); duplicate deliveries ignored.
-- Least-privilege GitHub App permissions: Contents read & write (write only for the setup PR branch), Pull requests read & write, Checks read & write, Actions read & write, Issues read, Metadata read. Events: `installation`, `installation_repositories`, `pull_request`, `workflow_run`.
+- Least-privilege GitHub App permissions: Contents read & write (write only for the setup PR branch), Pull requests read & write, Checks read & write, Actions read & write, Workflows read & write (the setup PR adds a workflow file), Issues read, Metadata read. Dashboard access per repo requires push, maintain or admin rights on it; read-only collaborators get none. Events: `installation`, `installation_repositories`, `pull_request`, `workflow_run`.
 - Secrets only in Vercel env: `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_WEBHOOK_SECRET`, `SESSION_SECRET`, `DATABASE_URL`, `CRON_SECRET`.
 - Config read from the default branch so a PR cannot weaken its own gate.
 - Only registry-declared test paths are passed to the workflow; no free-form command or AI output reaches CI.

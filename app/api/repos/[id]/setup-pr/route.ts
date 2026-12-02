@@ -5,7 +5,7 @@ import { getSession, sameOrigin } from "@/lib/auth/session";
 import { repoForUser } from "@/lib/db/queries";
 import { listRepoPaths, openSetupPr, githubPort } from "@/lib/github/client";
 import { starterConfig } from "@/lib/config/starter";
-import { WORKFLOW_FILE } from "@/lib/pipeline/ports";
+import { CONFIG_FILE, WORKFLOW_FILE } from "@/lib/pipeline/ports";
 
 export const runtime = "nodejs";
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -16,7 +16,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!repo) return new Response("not found", { status: 404 });
   try {
     const files: Record<string, string> = {};
-    if (!(await githubPort.getFileText(repo, ".releaseguard.yml", repo.defaultBranch))) files[".releaseguard.yml"] = starterConfig(await listRepoPaths(repo));
+    if (!(await githubPort.getFileText(repo, CONFIG_FILE, repo.defaultBranch))) files[CONFIG_FILE] = starterConfig(await listRepoPaths(repo));
     if (!(await githubPort.getFileText(repo, WORKFLOW_FILE, repo.defaultBranch))) files[WORKFLOW_FILE] = fs.readFileSync(path.join(process.cwd(), "templates", "releaseguard-workflow.yml"), "utf8");
     if (!Object.keys(files).length) return NextResponse.redirect(new URL(`/app/repos/${repo.id}`, process.env.APP_URL), 303);
     return NextResponse.redirect(await openSetupPr(repo, files), 303);

@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth/session";
 import { analysesForRepo, defectsForRepo, repoForUser } from "@/lib/db/queries";
 import { githubPort } from "@/lib/github/client";
 import { parseConfig } from "@/lib/config/schema";
-import { WORKFLOW_FILE } from "@/lib/pipeline/ports";
+import { CONFIG_FILE, WORKFLOW_FILE } from "@/lib/pipeline/ports";
 import { Shell, Card, DecisionPill } from "../../ui";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ export default async function RepoPage({ params }: { params: Promise<{ id: strin
   const repo = await repoForUser(userId, id);
   if (!repo) notFound();
   // GitHub errors (revoked install, rate limit, outage) must not take down the page.
-  const setup = Promise.all([githubPort.getFileText(repo, ".releaseguard.yml", repo.defaultBranch), githubPort.getFileText(repo, WORKFLOW_FILE, repo.defaultBranch)])
+  const setup = Promise.all([githubPort.getFileText(repo, CONFIG_FILE, repo.defaultBranch), githubPort.getFileText(repo, WORKFLOW_FILE, repo.defaultBranch)])
     .then(([cfgText, wf]) => ({ ok: true as const, cfgText, wf }))
     .catch((e: unknown) => { console.error("ReleaseGuard setup status read failed", e); return { ok: false as const, cfgText: null, wf: null }; });
   const [status, list, defects] = await Promise.all([setup, analysesForRepo(repo.id), defectsForRepo(repo.id)]);
@@ -61,7 +61,13 @@ export default async function RepoPage({ params }: { params: Promise<{ id: strin
         <p className="mt-2 text-xs text-slate-400">CSV columns: id,title,description,module,severity,tests (tests separated by ;). Only verified defects are used by BugDNA.</p>
         <table className="mt-3 w-full text-sm"><tbody>
           {defects.map((d) => (
-            <tr key={d.id} className="border-t border-line/50"><td className="py-2 font-mono text-slate-400">{d.externalRef}</td><td>{d.title}</td><td>{d.module}</td><td>{d.severity}</td>
+            <tr key={d.id} className="border-t border-line/50"><td className="py-2 font-mono text-slate-400">{d.externalRef}</td><td>{d.title}</td>
+              {d.verified ? <><td>{d.module}</td><td>{d.severity}</td></> : (
+                // Unverified guesses can be corrected before verifying; the inputs belong to the form via form=.
+                <><td><input form={`edit-${d.id}`} name="module" defaultValue={d.module} aria-label={`Module for ${d.title}`} pattern="[\w-]{1,64}" required className="w-28 rounded border border-line bg-transparent px-1.5 py-0.5" /></td>
+                <td><select form={`edit-${d.id}`} name="severity" defaultValue={d.severity} aria-label={`Severity for ${d.title}`} className="rounded border border-line bg-panel px-1 py-0.5">{["critical", "high", "medium", "low"].map((v) => <option key={v}>{v}</option>)}</select>
+                  <form id={`edit-${d.id}`} action={`/api/repos/${repo.id}/defects`} method="post" className="ml-2 inline"><input type="hidden" name="action" value="edit" /><input type="hidden" name="defectId" value={d.id} /><button className="rounded border border-line px-2 py-0.5">Save</button></form></td></>
+              )}
               <td>{d.verified ? <span className="text-green-300">verified by @{d.verifiedBy}</span> : <form action={`/api/repos/${repo.id}/defects`} method="post"><input type="hidden" name="action" value="verify" /><input type="hidden" name="defectId" value={d.id} /><button className="rounded border border-line px-2 py-0.5">Verify</button></form>}</td></tr>
           ))}
         </tbody></table>

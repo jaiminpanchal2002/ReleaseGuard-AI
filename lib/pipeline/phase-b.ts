@@ -4,7 +4,7 @@ import { parseConfig } from "@/lib/config/schema";
 import { checkRunOutput } from "@/lib/github/checks";
 import { markIncomplete } from "./phase-a";
 import { withRetry } from "./retry";
-import { ARTIFACT, type AnalysisRow, type Deps, type RepoRef } from "./ports";
+import { CONFIG_FILE, ARTIFACT, type AnalysisRow, type Deps, type RepoRef } from "./ports";
 import type { ChangeResult, ImpactResult, Match, Policy, SelectedTest } from "@/lib/engine/types";
 
 /**
@@ -19,7 +19,7 @@ export async function finishAnalysis(deps: Deps, { repo, analysisId, workflowRun
   try {
     row = await deps.store.updateAnalysis(row.id, { workflowRunId });
     const s = row.stages as { change: ChangeResult; impact: ImpactResult; bugdna: { matches: Match[] }; selection: SelectedTest[]; policy: Policy };
-    const cfgText = await withRetry(() => deps.gh.getFileText(repo, ".releaseguard.yml", repo.defaultBranch));
+    const cfgText = await withRetry(() => deps.gh.getFileText(repo, CONFIG_FILE, repo.defaultBranch));
     const cfg = cfgText ? parseConfig(cfgText) : null;
     if (!cfg?.ok) return await markIncomplete(deps, repo, row, "The .releaseguard.yml changed or became invalid while tests were running.");
 

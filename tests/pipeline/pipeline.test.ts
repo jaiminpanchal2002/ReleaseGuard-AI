@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { FakeGitHub, FakeStore } from "@/lib/pipeline/fakes";
@@ -94,6 +94,9 @@ describe("Phase A", () => {
     const row = await startAnalysis(deps(), { repo: store.repo, prNumber: 142, trigger: "webhook" });
     expect([row.state, row.decision]).toEqual(["incomplete", "INCOMPLETE"]);
     expect(gh.checks.at(-1)!.out.conclusion).toBe("action_required");
+    // The check run sends people straight to the setup page.
+    expect(gh.checks.at(-1)!.out.detailsUrl).toBe(`https://rg.test/app/repos/${store.repo.id}`);
+    expect(gh.checks.at(-1)!.out.summary).toContain("Finish setting up ReleaseGuard");
   });
   it("INCOMPLETE when the workflow cannot be dispatched", async () => {
     gh.failDispatch = true;
@@ -234,7 +237,15 @@ describe("hardening", () => {
     const row = await store.insertAnalysis({ repoId: 1, prNumber: 1, headSha: "x", title: "t", trigger: "webhook", state: "analysing", stages: {}, decision: null, risk: null, checkRunId: null, workflowRunId: null, error: null });
     await store.updateAnalysis(row.id, { createdAt: new Date(Date.now() - 31 * 60 * 1000) });
     expect(await expireStaleAnalyses(deps())).toBe(1);
-    expect((await store.getAnalysis(row.id))!.state).toBe("incomplete");
+    expect((await store.getAnalysis(row.id))!).toMatchObject({ state: "incomplete", error: "The analysis did not finish within 30 minutes." });
+  });
+  it("one failing row does not stop the timeout sweep", async () => {
+    const old = new Date(Date.now() - 31 * 60 * 1000);
+    const mk = async (pr: number) => store.updateAnalysis((await store.insertAnalysis({ repoId: 1, prNumber: pr, headSha: `s${pr}`, title: "t", trigger: "webhook", state: "testing", stages: {}, decision: null, risk: null, checkRunId: null, workflowRunId: null, error: null })).id, { createdAt: old });
+    const [a, b] = [await mk(1), await mk(2)];
+    vi.spyOn(store, "repoById").mockRejectedValueOnce(new Error("db down"));
+    expect(await expireStaleAnalyses(deps())).toBe(1);
+    expect([(await store.getAnalysis(a.id))!.state, (await store.getAnalysis(b.id))!.state].sort()).toEqual(["incomplete", "testing"]);
   });
   it("manual re-run after INCOMPLETE reuses the same row and gets a new decision", async () => {
     gh.files.delete("main:.releaseguard.yml");

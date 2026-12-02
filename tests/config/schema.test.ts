@@ -14,6 +14,11 @@ tests:
 `;
 
 describe("parseConfig", () => {
+  it("rejects a test file listed twice (JUnit results could not be matched)", () => {
+    const r = parseConfig(good + "  - { file: tests/smoke-checkout.test.js, modules: [payments] }\n");
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.join()).toContain("listed more than once");
+  });
   it("accepts a valid file and maps paths to modules with globs", () => {
     const r = parseConfig(good);
     if (!r.ok) throw new Error(r.errors.join("; "));

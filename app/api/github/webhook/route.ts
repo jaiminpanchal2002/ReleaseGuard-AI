@@ -1,7 +1,9 @@
 import { after } from "next/server";
 import { handleWebhook } from "@/lib/github/webhook";
-import { githubPort } from "@/lib/github/client";
-import { dbStore, forgetDelivery, recordDelivery, removeInstallation, removeRepos, repoByFullName, upsertInstallationRepos } from "@/lib/db/queries";
+import { defaultBranchOf } from "@/lib/github/client";
+import { forgetDelivery, recordDelivery, removeInstallation, removeRepos, repoByGithubId, upsertInstallationRepos } from "@/lib/db/queries";
+import { mapLimit } from "@/lib/pipeline/phase-a";
+import { liveDeps as deps } from "@/lib/pipeline/live";
 import { startAnalysis } from "@/lib/pipeline/phase-a";
 import { finishAnalysis } from "@/lib/pipeline/phase-b";
 import { expireStaleAnalyses } from "@/lib/pipeline/timeouts";
@@ -9,7 +11,6 @@ import { expireStaleAnalyses } from "@/lib/pipeline/timeouts";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 const logFailure = (e: unknown) => console.error("ReleaseGuard pipeline failed", e);
-const deps = () => ({ gh: githubPort, store: dbStore, appUrl: process.env.APP_URL!, now: () => new Date() });
 
 export async function POST(req: Request) {
   const secret = process.env.GITHUB_WEBHOOK_SECRET;
@@ -22,12 +23,12 @@ export async function POST(req: Request) {
       recordDelivery,
       forgetDelivery,
       async onPullRequest(e) {
-        const repo = await repoByFullName(e.fullName);
+        const repo = await repoByGithubId(e.repoId);
         if (!repo || e.baseRef !== repo.defaultBranch) return;
         after(() => startAnalysis(deps(), { repo, prNumber: e.prNumber, trigger: "webhook", fromFork: e.fromFork }).then(() => undefined).catch(logFailure)); // reply to GitHub within its 10 s limit
       },
       async onWorkflowRun(e) {
-        const repo = await repoByFullName(e.fullName);
+        const repo = await repoByGithubId(e.repoId);
         // finishAnalysis ignores runs whose head_branch is not the default branch (ReleaseGuard only dispatches there).
         if (repo) after(() => finishAnalysis(deps(), { repo, ...e }).then(() => undefined).catch(logFailure));
       },
@@ -36,8 +37,9 @@ export async function POST(req: Request) {
         if (action === "deleted") return void (await removeInstallation(inst.id));
         const added = (payload.repositories ?? payload.repositories_added ?? []) as { id: number; full_name: string }[];
         const removed = (payload.repositories_removed ?? []) as { id: number }[];
-        // installation payloads omit default_branch: new repos get "main", existing repos keep theirs until the sign-in sync
-        await upsertInstallationRepos(inst.id, inst.account.login, added.map((r) => ({ id: r.id, full_name: r.full_name })));
+        // Installation payloads omit default_branch, so ask GitHub (a failed lookup keeps the stored value, or "main" for a new repo).
+        const branches = await mapLimit(added, 5, (r) => defaultBranchOf(inst.id, r.full_name).catch(() => undefined));
+        await upsertInstallationRepos(inst.id, inst.account.login, added.map((r, i) => ({ id: r.id, full_name: r.full_name, default_branch: branches[i] })));
         await removeRepos(removed.map((r) => r.id));
       },
     },
