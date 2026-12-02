@@ -9,8 +9,9 @@ export function Shell({ login, children }: { login?: string; children: React.Rea
     <div className="mx-auto max-w-6xl px-4 pb-16">
       <header className="flex items-center gap-4 py-5">
         <Link href="/app/repos" className="text-lg font-bold">Release<span className="text-accent">Guard</span> AI</Link>
-        <Link href="/" className="text-sm text-slate-400 hover:text-white">Presentation</Link>
-        <Link href="/demo" className="text-sm text-slate-400 hover:text-white">Offline demo</Link>
+        {/* Static pages served by rewrites: plain links, so Next does not prefetch them as app routes */}
+        <a href="/" className="text-sm text-slate-400 hover:text-white">Presentation</a>
+        <a href="/demo" className="text-sm text-slate-400 hover:text-white">Offline demo</a>
         {login && (
           <form action="/api/auth/logout" method="post" className="ml-auto flex items-center gap-3 text-sm text-slate-400">
             <span>@{login}</span><button className="rounded-md border border-line px-3 py-1 hover:text-white">Sign out</button>
