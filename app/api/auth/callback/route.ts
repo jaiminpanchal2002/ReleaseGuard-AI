@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
+import { isInstallRedirect } from "@/lib/auth/install-redirect";
 import { githubApp } from "@/lib/github/app";
 import { linkUserInstallations, linkUserRepos, upsertInstallationRepos, upsertUser } from "@/lib/db/queries";
 
@@ -52,6 +53,9 @@ export async function GET(req: Request) {
     s.oauthState = undefined;
     await s.save();
     return NextResponse.redirect(new URL("/app?error=cancelled", appUrl), 302);
+  }
+  if (isInstallRedirect(url.searchParams)) {
+    return NextResponse.redirect(new URL("/api/auth/login", appUrl), 302);
   }
   const code = url.searchParams.get("code");
   if (!code || !s.oauthState || url.searchParams.get("state") !== s.oauthState) {
